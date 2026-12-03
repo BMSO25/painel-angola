@@ -746,7 +746,8 @@ details[open] summary::after { content: " ▴"; }
         if (!h.length || h[h.length - 1][1] !== v) h.push([pt.Modified.slice(0, 10), v]);
       })
     ];
-    tasks.push(withTimeout(fetch("https://www.bodiva.ao/website/api/GetAllMarketSummary_no.php").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }), 9000)
+    // a BODIVA pode demorar mais de 15 s a responder: espera até 40 s
+    tasks.push(withTimeout(fetch("https://www.bodiva.ao/website/api/GetAllMarketSummary_no.php").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }), 40000)
       .then(function (rows) {
         var bv = D.bodiva; if (!bv || !bv.accoes || !Array.isArray(rows) || !rows.length) return;
         var by = {}; bv.accoes.forEach(function (a) { by[a.codigo] = a; });
@@ -764,7 +765,8 @@ details[open] summary::after { content: " ▴"; }
         });
         bv.sessao = ses; bv.montante_accoes = totA;
       }));
-    return Promise.allSettled(tasks).then(function (r) { if (r.some(function (x) { return x.status === "fulfilled"; })) D._live = true; });
+    // cada fonte aparece logo que chega, sem esperar pelas outras
+    return Promise.allSettled(tasks.map(function (t) { return t.then(function () { D._live = true; render(); }); }));
   }
 
   fetch(DATA_URL + "?v=" + new Date().toISOString().slice(0, 13), { cache: "no-cache" })
