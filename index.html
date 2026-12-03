@@ -111,6 +111,17 @@ details[open] summary::after { content: " ▴"; }
 .hb .br { display: block; height: 100%; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 3px; transition: width .25s; }
 .hb li:hover .br, .hb li:focus .br { filter: brightness(.9); }
 .hb li:focus { outline: 2px solid var(--series-1); outline-offset: 3px; }
+/* bolsa: cartão a toda a largura e quadro de cotações */
+.card.full { grid-column: 1 / -1; }
+.qb { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 6px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.qb button { width: 100%; text-align: left; border: 1px solid var(--grid); background: transparent; border-radius: 8px; padding: 6px 10px; cursor: pointer; font: inherit; display: flex; flex-direction: column; gap: 1px; }
+.qb button:hover { border-color: var(--border); background: var(--chip); }
+.qb button[aria-pressed="true"] { border-color: var(--series-1); box-shadow: inset 0 0 0 1px var(--series-1); }
+.qb button:focus-visible { outline: 2px solid var(--series-1); outline-offset: 1px; }
+.qb .tk { font-size: 12px; font-weight: 600; color: var(--ink-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qb .px { font-size: 13px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.qb .vr { font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.qb .vr.up { color: var(--pos); } .qb .vr.down { color: var(--neg); }
 .note { margin: 18px 0 0; font-size: 12px; color: var(--text-tertiary); }
 .skeleton .value, .skeleton .when { color: transparent; background: var(--chip); border-radius: 6px; }
 @media (max-width: 560px) {
@@ -161,11 +172,11 @@ details[open] summary::after { content: " ▴"; }
   var T = {
     pt: {
       title: "Indicadores macroeconómicos de Angola",
-      lede: "Actividade, preços, câmbio, política monetária, petróleo, comércio externo e população, com dados oficiais do INE, do BNA e da EIA.",
+      lede: "Actividade, preços, câmbio, política monetária, petróleo, comércio externo, população e bolsa, com dados oficiais do INE, do BNA, da BODIVA e da EIA.",
       period: "Período dos gráficos", years: ["1 ano", "2 anos", "3 anos"],
-      loading: "A carregar dados…", live: "Câmbio, inflação e taxa BNA em tempo real", checked: "Base verificada a ",
+      loading: "A carregar dados…", live: "Câmbio, inflação, taxa BNA e bolsa em tempo real", checked: "Base verificada a ",
       fail: "Não foi possível carregar os dados. Tente recarregar a página.",
-      note: "Os dados são actualizados automaticamente: o câmbio, a inflação e a taxa BNA são lidos directamente do BNA quando a página abre; o PIB, o comércio externo e a população (INE) e o Brent (EIA) são verificados duas vezes por dia. A inflação publicada pelo BNA é a do INE (IPC Nacional). As taxas de crescimento da população baseiam-se nas projecções do INE.",
+      note: "Os dados são actualizados automaticamente: o câmbio, a inflação e a taxa BNA são lidos directamente do BNA, e as cotações directamente da BODIVA, quando a página abre; o PIB, o comércio externo e a população (INE) e o Brent (EIA) são verificados duas vezes por dia. A inflação publicada pelo BNA é a do INE (IPC Nacional). As taxas de crescimento da população baseiam-se nas projecções do INE.",
       source: "Fonte", table: "Ver tabela",
       months: ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"],
       monthsL: ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"],
@@ -180,8 +191,11 @@ details[open] summary::after { content: " ▴"; }
         brent: ["Preço do petróleo Brent", "Média semanal, USD por barril", "semanal"],
         exp: ["Top 5 das exportações", "Peso no total exportado no mês, em %", "mensal"],
         imp: ["Top 5 das importações", "Peso no total importado no mês, em %", "mensal"],
-        pop: ["Taxa de crescimento da população", "Crescimento anual da população, em %", "anual"]
+        pop: ["Taxa de crescimento da população", "Crescimento anual da população, em %", "anual"],
+        bolsa: ["Bolsa de valores: acções cotadas na BODIVA", "Preço de fecho, em Kz · escolha uma empresa para ver o gráfico", "cada sessão"]
       },
+      vsPrevS: "vs. sessão anterior", lastTrade: "último negócio a ", listedSince: "Cotada desde ", change12m: "Variação em 12 meses: ",
+      sessionTurnover: function (d) { return "Montante negociado em acções na sessão de " + d + ": "; }, mKz: "milhões Kz", company: "Empresa",
       latestINE: "publicação mais recente do INE", sameQLastYear: "Mesmo trimestre do ano anterior: ", yearAgo: "Há um ano: ",
       quote: "Cotação de ", lastDecision: "Última decisão: ", prevRate: "Taxa anterior: ", since: "Desde ",
       weekEnded: "Semana terminada a ", avg52: "Média das últimas 52 semanas: ", weekOf: "Semana de ",
@@ -189,16 +203,16 @@ details[open] summary::after { content: " ▴"; }
       totalMonth: "Total do mês", bnKz: "mil milhões Kz", tnKz: "biliões Kz", share: "Peso", value: "Valor", yoyShort: "Var. homóloga",
       popYear: function (y) { return y + " · projecção do INE"; }, popTotal: function (y) { return "População em " + y + ": "; }, million: "milhões",
       popAvg: function (a, b) { return a + "–" + String(b).slice(2); }, popAvgTip: function (a, b) { return "Média anual " + a + "–" + b + " (Censo 2014 → projecção " + b + ")"; },
-      th: { quarter: "Trimestre", yoy: "Var. homóloga", month: "Mês", infl: "Inflação homóloga", date: "Data", decision: "Decisão", rate: "Taxa BNA", week: "Semana", usdbbl: "USD/barril", item: "Item", year: "Ano", growth: "Crescimento", pop: "População" },
+      th: { close: "Preço de fecho (Kz)", quarter: "Trimestre", yoy: "Var. homóloga", month: "Mês", infl: "Inflação homóloga", date: "Data", decision: "Decisão", rate: "Taxa BNA", week: "Semana", usdbbl: "USD/barril", item: "Item", year: "Ano", growth: "Crescimento", pop: "População" },
       usdbbl: " USD/barril", chartAria: { bar: "Gráfico de barras", line: "Gráfico de linha", step: "Gráfico em degraus" }
     },
     en: {
       title: "Angola macroeconomic indicators",
-      lede: "Activity, prices, exchange rate, monetary policy, oil, foreign trade and population, using official data from INE, BNA and the EIA.",
+      lede: "Activity, prices, exchange rate, monetary policy, oil, foreign trade, population and the stock market, using official data from INE, BNA, BODIVA and the EIA.",
       period: "Chart period", years: ["1 year", "2 years", "3 years"],
-      loading: "Loading data…", live: "Exchange rate, inflation and BNA rate live", checked: "Data checked on ",
+      loading: "Loading data…", live: "Exchange rate, inflation, BNA rate and share prices live", checked: "Data checked on ",
       fail: "The data could not be loaded. Please reload the page.",
-      note: "Data updates automatically: the exchange rate, inflation and BNA rate are read directly from the BNA when the page opens; GDP, foreign trade and population (INE) and Brent (EIA) are checked twice a day. The inflation figure published by the BNA is INE's national CPI. Population growth rates are based on INE projections.",
+      note: "Data updates automatically: the exchange rate, inflation and BNA rate are read directly from the BNA, and share prices directly from BODIVA, when the page opens; GDP, foreign trade and population (INE) and Brent (EIA) are checked twice a day. The inflation figure published by the BNA is INE's national CPI. Population growth rates are based on INE projections.",
       source: "Source", table: "Show table",
       months: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],
       monthsL: ["January","February","March","April","May","June","July","August","September","October","November","December"],
@@ -213,8 +227,11 @@ details[open] summary::after { content: " ▴"; }
         brent: ["Brent crude oil price", "Weekly average, USD per barrel", "weekly"],
         exp: ["Top 5 exports", "Share of total exports in the month, %", "monthly"],
         imp: ["Top 5 imports", "Share of total imports in the month, %", "monthly"],
-        pop: ["Population growth rate", "Annual population growth, %", "annual"]
+        pop: ["Population growth rate", "Annual population growth, %", "annual"],
+        bolsa: ["Stock market: shares listed on BODIVA", "Closing price, Kz · pick a company to see its chart", "each trading day"]
       },
+      vsPrevS: "vs. previous session", lastTrade: "last trade on ", listedSince: "Listed since ", change12m: "12-month change: ",
+      sessionTurnover: function (d) { return "Value of shares traded in the " + d + " session: "; }, mKz: "million Kz", company: "Company",
       latestINE: "latest INE release", sameQLastYear: "Same quarter last year: ", yearAgo: "A year ago: ",
       quote: "Rate on ", lastDecision: "Last decision: ", prevRate: "Previous rate: ", since: "Since ",
       weekEnded: "Week ending ", avg52: "52-week average: ", weekOf: "Week of ",
@@ -222,7 +239,7 @@ details[open] summary::after { content: " ▴"; }
       totalMonth: "Monthly total", bnKz: "bn Kz", tnKz: "trillion Kz", share: "Share", value: "Value", yoyShort: "YoY change",
       popYear: function (y) { return y + " · INE projection"; }, popTotal: function (y) { return "Population in " + y + ": "; }, million: "million",
       popAvg: function (a, b) { return a + "–" + String(b).slice(2); }, popAvgTip: function (a, b) { return "Annual average " + a + "–" + b + " (2014 census → " + b + " projection)"; },
-      th: { quarter: "Quarter", yoy: "YoY change", month: "Month", infl: "YoY inflation", date: "Date", decision: "Decision", rate: "BNA rate", week: "Week", usdbbl: "USD/barrel", item: "Item", year: "Year", growth: "Growth", pop: "Population" },
+      th: { close: "Closing price (Kz)", quarter: "Quarter", yoy: "YoY change", month: "Month", infl: "YoY inflation", date: "Date", decision: "Decision", rate: "BNA rate", week: "Week", usdbbl: "USD/barrel", item: "Item", year: "Year", growth: "Growth", pop: "Population" },
       usdbbl: " USD/barrel", chartAria: { bar: "Bar chart", line: "Line chart", step: "Step chart" }
     }
   };
@@ -257,8 +274,8 @@ details[open] summary::after { content: " ▴"; }
   var LANG = qs.get("lang") === "en" || qs.get("lang") === "pt" ? qs.get("lang") : (store("painel-lang") || "pt");
   if (LANG !== "en") LANG = "pt";
   var ANOS = +store("painel-anos"); if (!(ANOS >= 1 && ANOS <= 3)) ANOS = 2;
-  var D = null, FXCUR = "usd", TRADEBY = "produtos";
-  var L, NF2, NF1, NF0, NFG;
+  var D = null, FXCUR = "usd", TRADEBY = "produtos", BOLSA = null;
+  var L, NF2, NF1, NF0, NFG, NFP;
 
   function setLang(l) {
     LANG = l; L = T[l]; store("painel-lang", l);
@@ -267,6 +284,7 @@ details[open] summary::after { content: " ▴"; }
     NF1 = new Intl.NumberFormat(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     NF0 = new Intl.NumberFormat(loc, { maximumFractionDigits: 0 });
     NFG = new Intl.NumberFormat(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: "always" });
+    NFP = new Intl.NumberFormat(loc, { maximumFractionDigits: 2, useGrouping: "always" });
     document.documentElement.lang = l;
     document.title = l === "en" ? "Angola indicators" : "Indicadores de Angola";
     document.getElementById("t-title").textContent = L.title;
@@ -316,13 +334,14 @@ details[open] summary::after { content: " ▴"; }
     { id: "brent", src: ["EIA", "https://www.eia.gov/dnav/pet/hist/RBRTEw.htm"] },
     { id: "exp", src: ["INE", "https://www.ine.gov.ao"], auto: true },
     { id: "imp", src: ["INE", "https://www.ine.gov.ao"], auto: true },
-    { id: "pop", src: ["INE", "https://www.ine.gov.ao"] }
+    { id: "pop", src: ["INE", "https://www.ine.gov.ao"] },
+    { id: "bolsa", src: ["BODIVA", "https://www.bodiva.ao"], full: true }
   ];
   var grid = document.getElementById("grid");
   function card(id) { return document.getElementById("c-" + id); }
   CARDS.forEach(function (c) {
     var el = document.createElement("section");
-    el.className = "card skeleton"; el.id = "c-" + c.id;
+    el.className = "card skeleton" + (c.full ? " full" : ""); el.id = "c-" + c.id;
     el.innerHTML =
       '<h2></h2><div class="what"></div>' +
       '<div class="figure"><span class="value">00,00</span><span class="delta"></span></div>' +
@@ -637,6 +656,39 @@ details[open] summary::after { content: " ▴"; }
       setTable("pop", [L.th.year, L.th.growth, L.th.pop], cr.map(function (c, i) { return [tips[i], pct(c.taxa), popMap[c.ate] ? NF0.format(popMap[c.ate]) : "—"]; }));
     }
 
+    // Bolsa (BODIVA)
+    var bv = D.bodiva;
+    if (bv && bv.accoes && bv.accoes.length) {
+      var acc = bv.accoes.slice().sort(function (a, b) { return a.curto.localeCompare(b.curto); });
+      var sel = acc.find(function (a) { return a.codigo === BOLSA; });
+      if (!sel) {  // por omissão: a acção mais negociada na última sessão
+        sel = acc.filter(function (a) { return a.data === bv.sessao; }).sort(function (a, b) { return b.montante_dia - a.montante_dia; })[0] || acc[0];
+        BOLSA = sel.codigo;
+      }
+      var vcls = function (v) { return v == null || Math.abs(v) < 0.005 ? "flat" : v > 0 ? "up" : "down"; };
+      var vtxt = function (v) { return v == null ? "—" : arrow(v) + " " + NF2.format(Math.abs(v)) + "%"; };
+      var sh = sel.historico || [], yago = sh.filter(function (p) { return pd(p[0]) <= cutoff(1); }).pop();
+      var ex = yago ? esc(L.change12m) + "<b>" + (sel.preco >= yago[1] ? "+" : "−") + NF1.format(Math.abs(sel.preco / yago[1] - 1) * 100) + "%</b>"
+                    : esc(L.listedSince) + "<b>" + dLong(pd(sel.cotada_desde || sh[0][0])) + "</b>";
+      if (bv.montante_accoes != null && bv.sessao) ex += "<br>" + esc(L.sessionTurnover(dLong(pd(bv.sessao)))) + "<b>" + NF1.format(bv.montante_accoes / 1e6) + " " + esc(L.mKz) + "</b>";
+      setFig("bolsa", NFP.format(sel.preco) + "<small>Kz</small>",
+        sel.var_dia != null ? { cls: vcls(sel.var_dia), txt: vtxt(sel.var_dia) + " " + L.vsPrevS } : null,
+        sel.nome + " · " + L.lastTrade + dLong(pd(sel.data)), ex);
+      var lg = card("bolsa").querySelector(".legend"); lg.hidden = false;
+      lg.innerHTML = '<ul class="qb" role="group" aria-label="' + esc(L.company) + '">' + acc.map(function (a) {
+        return '<li><button type="button" data-v="' + esc(a.codigo) + '" aria-pressed="' + (a === sel) + '" title="' + esc(a.nome) + '">' +
+          '<span class="tk">' + esc(a.curto) + '</span><span class="px">' + NFP.format(a.preco) + ' Kz</span>' +
+          '<span class="vr ' + vcls(a.var_dia) + '">' + vtxt(a.var_dia) + "</span></button></li>";
+      }).join("") + "</ul>";
+      lg.querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { BOLSA = b.dataset.v; render(); }); });
+      if (sh.length > 1) {
+        draw(card("bolsa").querySelector(".chart"), { kind: "line", series: [{ color: C1, pts: since(sh, ANOS).map(function (p) { return [pd(p[0]), p[1]]; }) }],
+          yFmt: function (v) { return NF0.format(v); }, tipX: dLong, tipY: function (v) { return sel.curto + ": " + NFP.format(v) + " Kz"; } });
+      } else card("bolsa").querySelector(".chart").innerHTML = "";
+      aria("bolsa", "line", sel.nome + ", " + NFP.format(sel.preco) + " Kz");
+      setTable("bolsa", [L.th.date, sel.curto + " · " + L.th.close], sh.map(function (p) { return [dLong(pd(p[0])), NFP.format(p[1])]; }));
+    }
+
     var up = D.actualizado ? new Date(D.actualizado) : null;
     document.getElementById("stamp").textContent = (D._live ? L.live + " · " : "") +
       (up ? L.checked + dLong(up) + ", " + String(up.getHours()).padStart(2, "0") + ":" + String(up.getMinutes()).padStart(2, "0") : "");
@@ -694,6 +746,24 @@ details[open] summary::after { content: " ▴"; }
         if (!h.length || h[h.length - 1][1] !== v) h.push([pt.Modified.slice(0, 10), v]);
       })
     ];
+    tasks.push(withTimeout(fetch("https://www.bodiva.ao/website/api/GetAllMarketSummary_no.php").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }), 9000)
+      .then(function (rows) {
+        var bv = D.bodiva; if (!bv || !bv.accoes || !Array.isArray(rows) || !rows.length) return;
+        var by = {}; bv.accoes.forEach(function (a) { by[a.codigo] = a; });
+        var ses = rows.reduce(function (m, r) { return r.TRANS_DATE > m ? r.TRANS_DATE : m; }, "");
+        if (!ses || ses < (bv.sessao || "")) return;
+        var totA = 0;
+        rows.forEach(function (r) {
+          if (r.TRANS_DATE !== ses) return;
+          if (r.TYPOLOGY_AUX === "2") totA += +r.TURNOVER_VALUE || 0;
+          var a = by[r.SYMBOL], p = +r.CLOSE_PRICE;
+          if (!a || !(p > 0) || ses < a.data) return;
+          a.preco = p; a.data = ses; a.var_dia = Math.round(+r.CHANGE_PRICE * 100) / 100; a.montante_dia = +r.TURNOVER_VALUE || 0;
+          var h = a.historico || (a.historico = []);
+          if (h.length && h[h.length - 1][0] === ses) h[h.length - 1][1] = p; else h.push([ses, p]);
+        });
+        bv.sessao = ses; bv.montante_accoes = totA;
+      }));
     return Promise.allSettled(tasks).then(function (r) { if (r.some(function (x) { return x.status === "fulfilled"; })) D._live = true; });
   }
 

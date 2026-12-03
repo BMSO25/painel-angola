@@ -6,6 +6,7 @@ Fontes:
   - INE  (www.ine.gov.ao)  PIB trimestral e PIB não petrolífero (publicação "Contas Nacionais Trimestrais")
   - INE  comércio externo mensal (top 5 produtos e países) e população (projecções)
   - EIA  (www.eia.gov)  preço semanal do Brent
+  - BODIVA (www.bodiva.ao)  cotações diárias das acções cotadas em bolsa
 
 Cada fonte é tratada à parte: se uma falhar, mantêm-se os valores anteriores dessa fonte.
 """
@@ -18,7 +19,7 @@ import os
 import re
 import sys
 import traceback
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
@@ -30,6 +31,7 @@ UA = {"User-Agent": "Mozilla/5.0 (painel-angola; actualizacao diaria)"}
 BNA = "https://www.bna.ao/service/rest"
 INE = "https://www.ine.gov.ao"
 EIA_BRENT = "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=RBRTE&f=W"
+BODIVA = "https://www.bodiva.ao/website/api"
 TIMEOUT = 60
 
 
@@ -349,6 +351,78 @@ def populacao():
             "ficheiro": INE + m.group(1), "ano_actual": datetime.now().year}
 
 
+# ---------------------------------------------------------------- BODIVA
+# nome curto e nome completo das empresas cotadas; uma acção nova aparece com o código da bolsa
+EMPRESAS = {
+    "BAIAAAAA": ("BAI", "Banco Angolano de Investimento"),
+    "BCGAAAAA": ("Caixa Angola", "Banco Caixa Geral Angola"),
+    "BDVAAAAA": ("BODIVA", "Bolsa de Dívida e Valores de Angola"),
+    "BFAAAAAA": ("BFA", "Banco de Fomento Angola"),
+    "ENSAAAAA": ("ENSA", "ENSA Seguros de Angola"),
+    "SBAOAAAA": ("Standard Bank", "Standard Bank de Angola"),
+    "UNTLAAAA": ("Unitel", "Unitel"),
+}
+
+
+def _bodiva_accao(cod, limite):
+    negocios = get(f"{BODIVA}/GetAllDaillyTradeAmountVariation_no.php",
+                   params={"securityCode": cod, "timeline": 0}).json()
+    negocios.sort(key=lambda n: str(n["Data"]))
+    fecho, montante = {}, {}
+    for n in negocios:
+        d = str(n["Data"])[:10]
+        fecho[d] = float(n["Preco"])  # o último negócio do dia é o preço de fecho
+        montante[d] = montante.get(d, 0.0) + float(n.get("Montante") or 0)
+    dias_neg = sorted(fecho)
+    if not dias_neg:
+        return None
+    ult = dias_neg[-1]
+    ant = dias_neg[-2] if len(dias_neg) > 1 else None
+    curto, nome = EMPRESAS.get(cod, (cod.rstrip("A") or cod, cod))
+    return {
+        "codigo": cod, "curto": curto, "nome": nome,
+        "preco": fecho[ult], "data": ult,
+        "var_dia": round((fecho[ult] / fecho[ant] - 1) * 100, 2) if ant else None,
+        "montante_dia": round(montante[ult]),
+        "cotada_desde": dias_neg[0],
+        "historico": [[d, fecho[d]] for d in dias_neg if d >= limite],
+    }
+
+
+def bodiva(anterior: dict, dias=1100):
+    """Acções cotadas: preço de fecho e histórico diário de ~3 anos.
+    Se uma acção falhar, mantém-se o que havia dela."""
+    from concurrent.futures import ThreadPoolExecutor
+    valores = get(f"{BODIVA}/GetAllSecuritiesTrades_no.php").json()
+    # as acções são os valores mobiliários activos sem data de maturidade
+    codigos = sorted(v["VM"] for v in valores if v.get("Estado") == "Activo" and not v.get("Maturidade"))
+    if not codigos:
+        raise ValueError("BODIVA: lista de acções vazia")
+    resumo = get(f"{BODIVA}/GetAllMarketSummary_no.php").json()
+    sessao = max((r["TRANS_DATE"] for r in resumo if r.get("TRANS_DATE")), default=None)
+    limite = (date.today() - timedelta(days=dias)).isoformat()
+    antes = {a["codigo"]: a for a in (anterior or {}).get("accoes", [])}
+
+    def uma(cod):
+        try:
+            return _bodiva_accao(cod, limite)
+        except Exception as e:  # noqa: BLE001
+            print(f"aviso BODIVA {cod}: {e}", file=sys.stderr)
+            return antes.get(cod)
+
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        accoes = [a for a in ex.map(uma, codigos) if a]
+    if not accoes:
+        raise ValueError("BODIVA: sem negócios")
+    na_sessao = [r for r in resumo if r.get("TRANS_DATE") == sessao]
+    return {
+        "sessao": sessao,
+        "montante_accoes": round(sum(float(r["TURNOVER_VALUE"]) for r in na_sessao if r.get("TYPOLOGY_AUX") == "2")),
+        "montante_total": round(sum(float(r["TURNOVER_VALUE"]) for r in na_sessao)),
+        "accoes": accoes,
+    }
+
+
 # ---------------------------------------------------------------- main
 def main():
     dados = json.loads(DATA.read_text()) if DATA.exists() else {}
@@ -361,6 +435,7 @@ def main():
         "pib": lambda: pib(dados.get("pib", {})),
         "comercio": lambda: comercio(dados.get("comercio", {})),
         "populacao": lambda: populacao(),
+        "bodiva": lambda: bodiva(dados.get("bodiva", {})),
     }
     for chave, f in tarefas.items():
         try:

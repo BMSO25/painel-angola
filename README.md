@@ -1,6 +1,6 @@
 # Painel de indicadores macroeconómicos de Angola
 
-Painel bilingue (português / inglês) para o site www.bmsoconsulting.com, com nove indicadores:
+Painel bilingue (português / inglês) para o site www.bmsoconsulting.com, com dez indicadores:
 
 | Indicador | Fonte | Como se actualiza |
 |---|---|---|
@@ -12,6 +12,7 @@ Painel bilingue (português / inglês) para o site www.bmsoconsulting.com, com n
 | Brent (média semanal) | EIA | Robô diário |
 | Top 5 das exportações e importações (por produtos e por países) | INE, Estatística do Comércio Externo (mensal) | Robô diário lê a publicação mais recente (PDF) |
 | Taxa de crescimento da população | INE, séries temporais (projecções) | Robô diário |
+| Cotações das acções cotadas (BAI, BFA, BODIVA, Caixa Angola, ENSA, Standard Bank, Unitel) | BODIVA | Em tempo real, quando a página abre (no endereço público), e pelo robô, que guarda o histórico diário |
 
 ## Como funciona
 
