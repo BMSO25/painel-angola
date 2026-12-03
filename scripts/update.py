@@ -4,6 +4,7 @@
 Fontes:
   - BNA  (www.bna.ao)  câmbio USD/AOA e EUR/AOA, taxa BNA, inflação homóloga (dados do INE)
   - INE  (www.ine.gov.ao)  PIB trimestral e PIB não petrolífero (publicação "Contas Nacionais Trimestrais")
+  - INE  comércio externo mensal (top 5 produtos e países) e população (projecções)
   - EIA  (www.eia.gov)  preço semanal do Brent
 
 Cada fonte é tratada à parte: se uma falhar, mantêm-se os valores anteriores dessa fonte.
@@ -161,6 +162,192 @@ def pib(anterior: dict):
     }
 
 
+
+# ---------------------------------------------------------------- INE (comércio externo)
+# Nome do país (como o INE o escreve) -> código ISO, para traduzir no painel
+PAISES = {
+    "China": "CN", "Índia": "IN", "Indonésia": "ID", "Emirados Árabes Unidos": "AE", "Itália": "IT",
+    "Myanmar": "MM", "França": "FR", "Tailândia": "TH", "Bélgica": "BE", "República Democrática do Congo": "CD",
+    "Namíbia": "NA", "Singapura": "SG", "Coreia do Sul": "KR", "Estados Unidos da América": "US",
+    "Países Baixos": "NL", "Portugal": "PT", "Libéria": "LR", "Brasil": "BR", "Alemanha": "DE",
+    "África do Sul": "ZA", "Argentina": "AR", "Espanha": "ES", "Reino Unido": "GB", "Japão": "JP",
+    "Taiwan": "TW", "Malásia": "MY", "Turquia": "TR", "Canadá": "CA", "Togo": "TG", "Bahamas": "BS",
+    "Noruega": "NO", "Suíça": "CH", "Rússia": "RU", "Vietname": "VN", "Arábia Saudita": "SA", "Omã": "OM",
+    "Israel": "IL", "Zâmbia": "ZM", "Congo": "CG", "Gabão": "GA", "Nigéria": "NG", "Austrália": "AU",
+    "México": "MX", "Uruguai": "UY", "Chile": "CL", "Egipto": "EG", "Marrocos": "MA", "Paquistão": "PK",
+    "Hong Kong": "HK", "Mauritânia": "MR", "Polónia": "PL", "Suécia": "SE", "Dinamarca": "DK",
+    "Irlanda": "IE", "Grécia": "GR", "Croácia": "HR", "Bangladesh": "BD", "Sri Lanka": "LK", "Filipinas": "PH",
+}
+
+def _grupo_ok(gs):
+    """Grupos de um número escrito com espaços: '2 232 075' -> o 1.º tem 1-3 dígitos, os outros 3."""
+    return bool(gs) and re.fullmatch(r"\d{1,3}", gs[0]) and all(re.fullmatch(r"\d{3}", g) for g in gs[1:])
+
+
+def _ler_linha(tokens):
+    """tokens = valores (3 números com espaços) + taxa mensal + taxa homóloga + estrutura.
+    Os números têm espaços nos milhares, por isso há várias leituras possíveis; escolhe a
+    que é coerente com as taxas de variação publicadas."""
+    estrutura = num(tokens[-1])
+    resto = tokens[:-1]
+    # posições dos tokens que terminam uma taxa (têm vírgula ou são NA)
+    fins = [i for i, t in enumerate(resto) if "," in t or t.upper() == "NA"]
+    if len(fins) < 2:
+        raise ValueError(f"linha sem taxas: {tokens}")
+    f1, f2 = fins[-2], fins[-1]
+    if f2 != len(resto) - 1:
+        raise ValueError(f"linha inesperada: {tokens}")
+
+    def taxa(gs):
+        if len(gs) == 1 and gs[0].upper() == "NA":
+            return None
+        txt = " ".join(gs)
+        neg = txt.startswith("(")
+        txt = txt.strip("()").replace(" ", "")
+        return -num(txt) if neg else num(txt)
+
+    def valores(gs, k=3):
+        if k == 0:
+            if not gs:
+                yield []
+            return
+        if not gs:
+            return
+        if gs[0] == "nd":
+            for r in valores(gs[1:], k - 1):
+                yield [None] + r
+            return
+        for j in range(1, len(gs) + 1):
+            if not _grupo_ok(gs[:j]):
+                break
+            for r in valores(gs[j:], k - 1):
+                yield [int("".join(gs[:j]))] + r
+
+    melhor = None
+    for a in range(0, 4):  # grupos de milhares antes da vírgula da taxa homóloga
+        ini2 = f2 - a
+        if ini2 <= f1:
+            break
+        for b in range(0, 4):  # idem para a taxa mensal
+            ini1 = f1 - b
+            if ini1 < 1:
+                break
+            g1, g2 = resto[ini1:f1 + 1], resto[ini2:f2 + 1]
+            if resto[f1 + 1:ini2]:
+                continue
+            try:
+                mensal, homologa = taxa(g1), taxa(g2)
+            except ValueError:
+                continue
+            for v in valores(resto[:ini1]):
+                e = 0.0
+                for x, y, t in ((v[1], v[2], mensal), (v[0], v[2], homologa)):
+                    if t is not None and x and y is not None:
+                        e += abs((y / x - 1) * 100 - t) / (abs(t) + 1)
+                    elif t is not None:
+                        e += 0.5
+                if melhor is None or e < melhor[0]:
+                    melhor = (e, v, mensal, homologa)
+    if melhor is None:
+        raise ValueError(f"não consegui ler a linha: {tokens}")
+    _, v, mensal, homologa = melhor
+    return {"anterior_ano": v[0], "anterior_mes": v[1], "valor": v[2],
+            "var_mensal": mensal, "var_homologa": homologa, "peso": estrutura}
+
+
+def _tabela_ece(bloco):
+    out = []
+    for ln in bloco.splitlines():
+        ln = re.sub(r"^\s*\d+\s+(?=[A-Za-zÀ-ÿ])", "", ln.strip())  # tira o n.º do grupo de produtos
+        toks = ln.split()
+        if len(toks) < 6 or not re.fullmatch(r"\d+,\d+", toks[-1]):
+            continue
+        i = next((k for k, t in enumerate(toks) if re.fullmatch(r"\(?\d+|nd", t)), None)
+        if not i:
+            continue
+        linha = _ler_linha(toks[i:])
+        linha["nome"] = " ".join(toks[:i])
+        out.append(linha)
+    return out
+
+
+def comercio(anterior: dict):
+    home = html.unescape(get(INE + "/").text)
+    m = re.search(r'href="(/publicacoes/detalhes/[^"]+)"[^>]*>(?:(?!</a>).)*?Estat[ií]stica do Com[eé]rcio Externo \(ECE\)\s*,?\s*([^<(]*)', home, re.S)
+    if not m:
+        raise ValueError("comércio externo: publicação não encontrada")
+    pub_url = INE + m.group(1)
+    periodo = html.unescape(re.sub(r"\s+", " ", m.group(2))).strip(" ,")
+    if anterior.get("publicacao") == pub_url and anterior.get("exportacao"):
+        return anterior
+    pub = get(pub_url).text
+    pdf = re.search(r'href="(/Arquivos/arquivosCarregados/[^"]+\.pdf)"', pub, re.I)
+    if not pdf:
+        raise ValueError("comércio externo: PDF não encontrado")
+    pdf_url = INE + pdf.group(1)
+    texto = "\n".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(get(pdf_url).content)).pages)
+
+    mm = re.search(r"Resultados Globais do Comércio Externo de Bens\s*\n(.*?)\n\s*Indicadores", texto, re.S)
+    mes = re.search(r"Indicadores\s*\n(.*?)Taxa de Variação", texto, re.S)
+    meses_txt = re.findall(r"(Janeiro|Fevereiro|Março|Abril|Maio|Junho|Julho|Agosto|Setembro|Outubro|Novembro|Dezembro)\s+(\d{4})", mes.group(1) if mes else "")
+    MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"]
+    referencia = f"{meses_txt[-1][1]}-{MESES.index(meses_txt[-1][0]) + 1:02d}" if meses_txt else None
+
+    def secao(cab, fim):
+        b = texto.split(cab)[-1].split(fim)[0]
+        exp_, imp_ = b.split("\nImportação", 1)
+        return _tabela_ece(exp_.split("\nExportação", 1)[-1]), _tabela_ece(imp_)
+
+    pe, pi = secao("Quadro 2  – Exportação e Importação de Bens por Principais Parceiros", "Fonte:")
+    ge, gi = secao("Quadro 3  – Grupos de Produtos de Exportação e Importação", "Fonte:")
+
+    def top(linhas, paises=False):
+        total = next(l for l in linhas if l["nome"].startswith("Total"))
+        itens = [l for l in linhas if not l["nome"].startswith(("Total", "Outros"))]
+        itens.sort(key=lambda l: l["peso"], reverse=True)
+        res = []
+        for l in itens[:5]:
+            d = {"nome": l["nome"], "peso": l["peso"], "valor": l["valor"], "var_homologa": l["var_homologa"]}
+            if paises:
+                d["iso"] = PAISES.get(l["nome"])
+            res.append(d)
+        return {"total": total["valor"], "var_homologa": total["var_homologa"], "produtos" if not paises else "paises": res}
+
+    exp_p, imp_p = top(ge), top(gi)
+    exp_c, imp_c = top(pe, True), top(pi, True)
+    if len(exp_p["produtos"]) < 5 or len(imp_p["produtos"]) < 5 or len(exp_c["paises"]) < 5:
+        raise ValueError("comércio externo: tabela incompleta")
+    exp_p["paises"], imp_p["paises"] = exp_c["paises"], imp_c["paises"]
+    return {"periodo": periodo, "referencia": referencia, "publicacao": pub_url, "pdf": pdf_url,
+            "unidade": "milhões de Kz", "exportacao": exp_p, "importacao": imp_p}
+
+
+# ---------------------------------------------------------------- INE (população)
+def populacao():
+    page = get(INE + "/inicio/preview?value=populacao").text
+    m = re.search(r"(/Arquivos/SeriesTemporais/[^'\"]+\.xlsx)", page)
+    if not m:
+        raise ValueError("população: ficheiro não encontrado")
+    import openpyxl
+    wb = openpyxl.load_workbook(io.BytesIO(get(INE + m.group(1)).content), data_only=True)
+    serie = {}
+    for row in wb.active.iter_rows(values_only=True):
+        if len(row) >= 2 and row[0] is not None and re.fullmatch(r"\d{4}", str(row[0]).strip()):
+            try:
+                serie[int(str(row[0]).strip())] = int(float(str(row[1]).replace(" ", "")))
+            except (TypeError, ValueError):
+                pass
+    anos = sorted(serie)
+    if len(anos) < 2:
+        raise ValueError("população: poucos anos")
+    cresc = []
+    for a, b in zip(anos, anos[1:]):
+        taxa = ((serie[b] / serie[a]) ** (1 / (b - a)) - 1) * 100  # média anual se houver intervalo
+        cresc.append({"de": a, "ate": b, "taxa": round(taxa, 2)})
+    return {"serie": [[a, serie[a]] for a in anos], "crescimento": cresc,
+            "ficheiro": INE + m.group(1), "ano_actual": datetime.now().year}
+
+
 # ---------------------------------------------------------------- main
 def main():
     dados = json.loads(DATA.read_text()) if DATA.exists() else {}
@@ -171,6 +358,8 @@ def main():
         "taxa_bna": lambda: taxa_bna(dados.get("taxa_bna", {})),
         "brent": lambda: brent(),
         "pib": lambda: pib(dados.get("pib", {})),
+        "comercio": lambda: comercio(dados.get("comercio", {})),
+        "populacao": lambda: populacao(),
     }
     for chave, f in tarefas.items():
         try:

@@ -1,6 +1,6 @@
 # Painel de indicadores macroeconómicos de Angola
 
-Painel para o site www.bmsoconsulting.com, com seis indicadores:
+Painel bilingue (português / inglês) para o site www.bmsoconsulting.com, com nove indicadores:
 
 | Indicador | Fonte | Como se actualiza |
 |---|---|---|
@@ -10,6 +10,8 @@ Painel para o site www.bmsoconsulting.com, com seis indicadores:
 | Taxa de câmbio USD/AOA e EUR/AOA | BNA, taxa de referência | Em tempo real e pelo robô |
 | Taxa BNA | BNA | Em tempo real e pelo robô; cada mudança fica no histórico |
 | Brent (média semanal) | EIA | Robô diário |
+| Top 5 das exportações e importações (por produtos e por países) | INE, Estatística do Comércio Externo (mensal) | Robô diário lê a publicação mais recente (PDF) |
+| Taxa de crescimento da população | INE, séries temporais (projecções) | Robô diário |
 
 ## Como funciona
 
@@ -18,7 +20,7 @@ Painel para o site www.bmsoconsulting.com, com seis indicadores:
 - `.github/workflows/actualizar-dados.yml` corre o `update.py` todos os dias às 07:00 e às 17:00 (hora de Luanda) no GitHub e grava o `data.json` novo.
 - Se uma fonte falhar num dia, os valores anteriores dessa fonte mantêm-se, e o erro fica registado em `data.json` → `erros`.
 
-Parâmetros do endereço: `?tema=escuro` (fundo escuro) e `?embed=1` (fundo transparente).
+Parâmetros do endereço: `?lang=en` (abre em inglês), `?tema=escuro` (fundo escuro) e `?embed=1` (fundo transparente). O visitante também pode trocar de língua no botão PT/EN.
 
 ## Testar localmente
 

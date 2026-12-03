@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Indicadores de Angola</title>
-<meta name="description" content="Painel de indicadores macroeconómicos de Angola: PIB, inflação, câmbio, taxa BNA e Brent. Actualizado automaticamente a partir do INE, BNA e EIA.">
+<meta name="description" content="Painel de indicadores macroeconómicos de Angola: PIB, inflação, câmbio, taxa BNA, Brent, comércio externo e população. Actualizado automaticamente a partir do INE, BNA e EIA.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -19,9 +19,8 @@
   --text-tertiary: #8a8fa6;
   --border: #e4e6ee;
   --grid: #eceef4;
-  --accent: #0b1c51;
   --series-1: #257de0;
-  --series-2: #f47230;
+  --track: #e8f1fc;
   --wash-1: rgba(37,125,224,.10);
   --neg: #dc3c3d;
   --pos: #006c10;
@@ -38,9 +37,8 @@
   --text-tertiary: #7d83a1;
   --border: #1f2a52;
   --grid: #1a2449;
-  --accent: #9dc8f7;
   --series-1: #338ced;
-  --series-2: #e76624;
+  --track: #142454;
   --wash-1: rgba(51,140,237,.14);
   --neg: #eb6263;
   --pos: #3ccb55;
@@ -59,13 +57,14 @@ body {
 header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 h1 { font: 700 clamp(24px, 3.2vw, 34px)/1.1 "League Spartan", Helvetica, Arial, sans-serif; color: var(--ink-strong); margin: 0 0 6px; letter-spacing: -.01em; }
 .lede { margin: 0; color: var(--text-secondary); max-width: 60ch; }
-.controls { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.controls { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.ctrl-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .seg { display: inline-flex; background: var(--chip); border-radius: 999px; padding: 3px; }
 .seg button { border: 0; background: transparent; color: var(--text-secondary); font: 500 13px Inter, sans-serif; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--surface-1); color: var(--ink-strong); box-shadow: 0 1px 2px rgba(2,7,33,.12); }
 .seg.small button { font-size: 12px; padding: 4px 11px; }
 .seg button:focus-visible { outline: 2px solid var(--series-1); outline-offset: 1px; }
-.stamp { font-size: 12px; color: var(--text-tertiary); }
+.stamp { font-size: 12px; color: var(--text-tertiary); text-align: right; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
 .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 18px 14px; display: flex; flex-direction: column; min-width: 0; }
 .card h2 { font: 600 15px/1.25 "League Spartan", Helvetica, Arial, sans-serif; color: var(--ink-strong); margin: 0; letter-spacing: .01em; }
@@ -79,14 +78,15 @@ h1 { font: 700 clamp(24px, 3.2vw, 34px)/1.1 "League Spartan", Helvetica, Arial, 
 .extra { font-size: 12.5px; color: var(--text-secondary); }
 .extra b { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
 .chart { position: relative; height: 180px; margin-top: 6px; }
+.chart.auto { height: auto; }
 .chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin-top: 8px; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin-top: 10px; }
 .legend[hidden] { display: none; }
-.legend i { display: inline-block; width: 14px; height: 2px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
-.foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--grid); font-size: 12px; color: var(--text-tertiary); }
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--grid); font-size: 12px; color: var(--text-tertiary); }
+.chart + .foot, .chart ~ .foot { margin-top: 12px; }
 .foot a { color: var(--text-secondary); text-decoration: none; border-bottom: 1px solid var(--border); }
 .foot a:hover { color: var(--ink-strong); }
-details summary { cursor: pointer; color: var(--text-secondary); list-style: none; }
+details summary { cursor: pointer; color: var(--text-secondary); list-style: none; white-space: nowrap; }
 details summary::-webkit-details-marker { display: none; }
 details summary::after { content: " ▾"; font-size: 10px; }
 details[open] summary::after { content: " ▴"; }
@@ -97,19 +97,28 @@ details[open] summary::after { content: " ▴"; }
 .tbl th { position: sticky; top: 0; background: var(--surface-1); color: var(--text-secondary); font-weight: 500; }
 .tip { position: absolute; pointer-events: none; background: var(--ink-strong); color: var(--surface-1); font-size: 12px; line-height: 1.35; padding: 6px 9px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, calc(-100% - 10px)); opacity: 0; transition: opacity .08s; z-index: 2; font-variant-numeric: tabular-nums; }
 .tip.on { opacity: 1; }
-.tip .k { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
 .tick { font: 11px Inter, sans-serif; fill: var(--text-tertiary); font-variant-numeric: tabular-nums; }
 .gridline { stroke: var(--grid); stroke-width: 1; shape-rendering: crispEdges; }
 .zeroline { stroke: var(--text-tertiary); stroke-width: 1; shape-rendering: crispEdges; opacity: .6; }
 .cross { stroke: var(--text-tertiary); stroke-width: 1; }
+/* barras horizontais (top 5) */
+.hb { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.hb li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; align-items: center; cursor: default; border-radius: 6px; }
+.hb .nm { font-size: 12.5px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hb .nm .rk { display: inline-block; width: 16px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.hb .pv { font-size: 12.5px; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; text-align: right; }
+.hb .tr { grid-column: 1 / -1; height: 10px; background: var(--track); border-radius: 0 4px 4px 0; overflow: hidden; }
+.hb .br { display: block; height: 100%; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 3px; transition: width .25s; }
+.hb li:hover .br, .hb li:focus .br { filter: brightness(.9); }
+.hb li:focus { outline: 2px solid var(--series-1); outline-offset: 3px; }
 .note { margin: 18px 0 0; font-size: 12px; color: var(--text-tertiary); }
-.note a { color: var(--text-secondary); }
 .skeleton .value, .skeleton .when { color: transparent; background: var(--chip); border-radius: 6px; }
-.err { color: var(--neg); font-size: 12.5px; margin-top: 8px; }
 @media (max-width: 560px) {
   .wrap { padding: 18px 16px; }
   .grid { grid-template-columns: 1fr; }
   .controls { align-items: flex-start; }
+  .ctrl-row { justify-content: flex-start; }
+  .stamp { text-align: left; }
   .value { font-size: 28px; }
 }
 </style>
@@ -118,22 +127,28 @@ details[open] summary::after { content: " ▴"; }
 <div class="wrap">
   <header class="top">
     <div>
-      <h1>Indicadores macroeconómicos de Angola</h1>
-      <p class="lede">Actividade, preços, câmbio, política monetária e petróleo, com dados oficiais do INE, do BNA e da EIA.</p>
+      <h1 id="t-title">Indicadores macroeconómicos de Angola</h1>
+      <p class="lede" id="t-lede"></p>
     </div>
     <div class="controls">
-      <div class="seg" role="group" aria-label="Período dos gráficos">
-        <button type="button" data-anos="1" aria-pressed="false">1 ano</button>
-        <button type="button" data-anos="2" aria-pressed="true">2 anos</button>
-        <button type="button" data-anos="3" aria-pressed="false">3 anos</button>
+      <div class="ctrl-row">
+        <div class="seg" role="group" id="seg-anos">
+          <button type="button" data-anos="1"></button>
+          <button type="button" data-anos="2"></button>
+          <button type="button" data-anos="3"></button>
+        </div>
+        <div class="seg" role="group" id="seg-lang" aria-label="Idioma / Language">
+          <button type="button" data-lang="pt" lang="pt">PT</button>
+          <button type="button" data-lang="en" lang="en">EN</button>
+        </div>
       </div>
-      <div class="stamp" id="stamp">A carregar dados…</div>
+      <div class="stamp" id="stamp"></div>
     </div>
   </header>
 
   <main class="grid" id="grid"></main>
 
-  <p class="note">Os dados são actualizados automaticamente: o câmbio, a inflação e a taxa BNA são lidos directamente do BNA quando a página abre; o PIB (INE) e o Brent (EIA) são verificados todos os dias. A inflação publicada pelo BNA é a do INE (IPC Nacional).</p>
+  <p class="note" id="t-note"></p>
 </div>
 
 <script>
@@ -141,56 +156,186 @@ details[open] summary::after { content: " ▴"; }
   "use strict";
   var DATA_URL = window.PAINEL_DADOS || "data/data.json";
   var BNA = "https://www.bna.ao/service/rest";
-  var MESES = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
-  var MESES_L = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
-  var ROM = ["I","II","III","IV"];
 
+  // ---------------------------------------------------------------- textos PT / EN
+  var T = {
+    pt: {
+      title: "Indicadores macroeconómicos de Angola",
+      lede: "Actividade, preços, câmbio, política monetária, petróleo, comércio externo e população, com dados oficiais do INE, do BNA e da EIA.",
+      period: "Período dos gráficos", years: ["1 ano", "2 anos", "3 anos"],
+      loading: "A carregar dados…", live: "Câmbio, inflação e taxa BNA em tempo real", checked: "Base verificada a ",
+      fail: "Não foi possível carregar os dados. Tente recarregar a página.",
+      note: "Os dados são actualizados automaticamente: o câmbio, a inflação e a taxa BNA são lidos directamente do BNA quando a página abre; o PIB, o comércio externo e a população (INE) e o Brent (EIA) são verificados duas vezes por dia. A inflação publicada pelo BNA é a do INE (IPC Nacional). As taxas de crescimento da população baseiam-se nas projecções do INE.",
+      source: "Fonte", table: "Ver tabela",
+      months: ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"],
+      monthsL: ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"],
+      q: function (y, n) { return ["I", "II", "III", "IV"][n - 1] + " trim. " + y; }, qs: function (y, n) { return "T" + n + " " + String(y).slice(2); },
+      pp: "p.p.", vsPrevY: "vs. ano anterior", vsPrevQ: "vs. trimestre anterior", vsPrevM: "vs. mês anterior", vsLastDec: "na última decisão", in12m: "em 12 meses", vsPrevW: "vs. semana anterior", yoy: "face ao período homólogo",
+      cards: {
+        pib: ["Crescimento real do PIB", "Variação homóloga do trimestre, em %", "trimestral"],
+        pnp: ["Crescimento real do PIB não petrolífero", "Variação homóloga do trimestre, em %", "trimestral"],
+        inf: ["Inflação nacional", "Variação homóloga do IPC Nacional, em %", "mensal"],
+        fx: ["Taxa de câmbio USD/AOA", "Kwanzas por 1 dólar · taxa de referência", "dias úteis"],
+        bna: ["Taxa BNA", "Taxa directora, em %", "após cada CPM"],
+        brent: ["Preço do petróleo Brent", "Média semanal, USD por barril", "semanal"],
+        exp: ["Top 5 das exportações", "Peso no total exportado no mês, em %", "mensal"],
+        imp: ["Top 5 das importações", "Peso no total importado no mês, em %", "mensal"],
+        pop: ["Taxa de crescimento da população", "Crescimento anual da população, em %", "anual"]
+      },
+      latestINE: "publicação mais recente do INE", sameQLastYear: "Mesmo trimestre do ano anterior: ", yearAgo: "Há um ano: ",
+      quote: "Cotação de ", lastDecision: "Última decisão: ", prevRate: "Taxa anterior: ", since: "Desde ",
+      weekEnded: "Semana terminada a ", avg52: "Média das últimas 52 semanas: ", weekOf: "Semana de ",
+      products: "Produtos", countries: "Países", byWhat: "Agrupar por",
+      totalMonth: "Total do mês", bnKz: "mil milhões Kz", tnKz: "biliões Kz", share: "Peso", value: "Valor", yoyShort: "Var. homóloga",
+      popYear: function (y) { return y + " · projecção do INE"; }, popTotal: function (y) { return "População em " + y + ": "; }, million: "milhões",
+      popAvg: function (a, b) { return a + "–" + String(b).slice(2); }, popAvgTip: function (a, b) { return "Média anual " + a + "–" + b + " (Censo 2014 → projecção " + b + ")"; },
+      th: { quarter: "Trimestre", yoy: "Var. homóloga", month: "Mês", infl: "Inflação homóloga", date: "Data", decision: "Decisão", rate: "Taxa BNA", week: "Semana", usdbbl: "USD/barril", item: "Item", year: "Ano", growth: "Crescimento", pop: "População" },
+      usdbbl: " USD/barril", chartAria: { bar: "Gráfico de barras", line: "Gráfico de linha", step: "Gráfico em degraus" }
+    },
+    en: {
+      title: "Angola macroeconomic indicators",
+      lede: "Activity, prices, exchange rate, monetary policy, oil, foreign trade and population, using official data from INE, BNA and the EIA.",
+      period: "Chart period", years: ["1 year", "2 years", "3 years"],
+      loading: "Loading data…", live: "Exchange rate, inflation and BNA rate live", checked: "Data checked on ",
+      fail: "The data could not be loaded. Please reload the page.",
+      note: "Data updates automatically: the exchange rate, inflation and BNA rate are read directly from the BNA when the page opens; GDP, foreign trade and population (INE) and Brent (EIA) are checked twice a day. The inflation figure published by the BNA is INE's national CPI. Population growth rates are based on INE projections.",
+      source: "Source", table: "Show table",
+      months: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],
+      monthsL: ["January","February","March","April","May","June","July","August","September","October","November","December"],
+      q: function (y, n) { return "Q" + n + " " + y; }, qs: function (y, n) { return "Q" + n + " " + String(y).slice(2); },
+      pp: "pp", vsPrevY: "vs. previous year", vsPrevQ: "vs. previous quarter", vsPrevM: "vs. previous month", vsLastDec: "at the last decision", in12m: "over 12 months", vsPrevW: "vs. previous week", yoy: "year on year",
+      cards: {
+        pib: ["Real GDP growth", "Year-on-year change for the quarter, %", "quarterly"],
+        pnp: ["Real non-oil GDP growth", "Year-on-year change for the quarter, %", "quarterly"],
+        inf: ["National inflation", "Year-on-year change in the national CPI, %", "monthly"],
+        fx: ["USD/AOA exchange rate", "Kwanzas per US dollar · reference rate", "business days"],
+        bna: ["BNA policy rate", "Benchmark rate, %", "after each MPC meeting"],
+        brent: ["Brent crude oil price", "Weekly average, USD per barrel", "weekly"],
+        exp: ["Top 5 exports", "Share of total exports in the month, %", "monthly"],
+        imp: ["Top 5 imports", "Share of total imports in the month, %", "monthly"],
+        pop: ["Population growth rate", "Annual population growth, %", "annual"]
+      },
+      latestINE: "latest INE release", sameQLastYear: "Same quarter last year: ", yearAgo: "A year ago: ",
+      quote: "Rate on ", lastDecision: "Last decision: ", prevRate: "Previous rate: ", since: "Since ",
+      weekEnded: "Week ending ", avg52: "52-week average: ", weekOf: "Week of ",
+      products: "Products", countries: "Countries", byWhat: "Group by",
+      totalMonth: "Monthly total", bnKz: "bn Kz", tnKz: "trillion Kz", share: "Share", value: "Value", yoyShort: "YoY change",
+      popYear: function (y) { return y + " · INE projection"; }, popTotal: function (y) { return "Population in " + y + ": "; }, million: "million",
+      popAvg: function (a, b) { return a + "–" + String(b).slice(2); }, popAvgTip: function (a, b) { return "Annual average " + a + "–" + b + " (2014 census → " + b + " projection)"; },
+      th: { quarter: "Quarter", yoy: "YoY change", month: "Month", infl: "YoY inflation", date: "Date", decision: "Decision", rate: "BNA rate", week: "Week", usdbbl: "USD/barrel", item: "Item", year: "Year", growth: "Growth", pop: "Population" },
+      usdbbl: " USD/barrel", chartAria: { bar: "Bar chart", line: "Line chart", step: "Step chart" }
+    }
+  };
+  // grupos de produtos do INE (Quadro 3 da ECE)
+  var PROD = {
+    "produtos agricolas e animais vivos": ["Produtos agrícolas e animais vivos", "Agricultural products and live animals"],
+    "produtos alimentares": ["Produtos alimentares", "Food products"],
+    "bebidas alcoolicas e tabacos": ["Bebidas alcoólicas e tabaco", "Alcoholic beverages and tobacco"],
+    "petroleo, combustiveis e gas": ["Petróleo, combustíveis e gás", "Oil, fuels and gas"],
+    "produtos quimicos e farmaceuticos": ["Produtos químicos e farmacêuticos", "Chemicals and pharmaceuticals"],
+    "plasticos e borrachas": ["Plásticos e borracha", "Plastics and rubber"],
+    "peles e couros": ["Peles e couros", "Hides and leather"],
+    "madeira e cortica": ["Madeira e cortiça", "Wood and cork"],
+    "pasta celulosicas e papel": ["Pasta de celulose e papel", "Pulp and paper"],
+    "materias texteis": ["Matérias têxteis", "Textiles"],
+    "vestuarios e calcados": ["Vestuário e calçado", "Clothing and footwear"],
+    "minerais e minerios": ["Minerais e minérios", "Minerals and ores"],
+    "perolas; pedras e metais preciosos, bijutarias": ["Diamantes, pedras e metais preciosos", "Diamonds, precious stones and metals"],
+    "metais comuns": ["Metais comuns", "Base metals"],
+    "maquinas e aparelhos": ["Máquinas e aparelhos", "Machinery and equipment"],
+    "veiculos e outros meios de transporte": ["Veículos e outros meios de transporte", "Vehicles and other transport equipment"],
+    "optica e precisao": ["Óptica e precisão", "Optical and precision instruments"],
+    "outros produtos": ["Outros produtos", "Other products"]
+  };
+  function norm(s) { return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
+
+  // ---------------------------------------------------------------- estado
   var qs = new URLSearchParams(location.search);
-  if (qs.get("tema") === "escuro") document.documentElement.setAttribute("data-theme", "dark");
+  if (qs.get("tema") === "escuro" || qs.get("theme") === "dark") document.documentElement.setAttribute("data-theme", "dark");
   if (qs.get("embed") === "1") document.documentElement.setAttribute("data-embed", "1");
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  var LANG = qs.get("lang") === "en" || qs.get("lang") === "pt" ? qs.get("lang") : (store("painel-lang") || "pt");
+  if (LANG !== "en") LANG = "pt";
+  var ANOS = +store("painel-anos"); if (!(ANOS >= 1 && ANOS <= 3)) ANOS = 2;
+  var D = null, FXCUR = "usd", TRADEBY = "produtos";
+  var L, NF2, NF1, NF0, NFG;
 
-  // ---------- formatação
-  function nf(d) { return new Intl.NumberFormat("pt-PT", { minimumFractionDigits: d, maximumFractionDigits: d }); }
-  var F2 = nf(2), F1 = nf(1), F0 = nf(0);
-  function pct(v) { return F2.format(v) + "%"; }
-  function pd(s) { var p = s.split("-"); return new Date(+p[0], (+p[1] || 1) - 1, +p[2] || 1); }
-  function dLong(dt) { return dt.getDate() + " " + MESES[dt.getMonth()] + " " + dt.getFullYear(); }
-  function mLong(s) { var p = s.split("-"); return MESES_L[+p[1] - 1] + " " + p[0]; }
-  function mShort(dt) { return MESES[dt.getMonth()] + " " + String(dt.getFullYear()).slice(2); }
-  function qLabel(q) { var p = q.split("T"); return ROM[+p[1] - 1] + " trim. " + p[0]; }
-  function qShort(q) { var p = q.split("T"); return "T" + p[1] + " " + p[0].slice(2); }
+  function setLang(l) {
+    LANG = l; L = T[l]; store("painel-lang", l);
+    var loc = l === "en" ? "en-GB" : "pt-PT";
+    NF2 = new Intl.NumberFormat(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    NF1 = new Intl.NumberFormat(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    NF0 = new Intl.NumberFormat(loc, { maximumFractionDigits: 0 });
+    NFG = new Intl.NumberFormat(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: "always" });
+    document.documentElement.lang = l;
+    document.title = l === "en" ? "Angola indicators" : "Indicadores de Angola";
+    document.getElementById("t-title").textContent = L.title;
+    document.getElementById("t-lede").textContent = L.lede;
+    document.getElementById("t-note").textContent = L.note;
+    document.getElementById("seg-anos").setAttribute("aria-label", L.period);
+    document.querySelectorAll("#seg-anos button").forEach(function (b, i) { b.textContent = L.years[i]; });
+    document.querySelectorAll("#seg-lang button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.lang === l)); });
+    CARDS.forEach(function (c) {
+      var el = card(c.id), t = L.cards[c.id];
+      el.querySelector("h2").textContent = t[0];
+      el.querySelector(".what").textContent = t[1];
+      el.querySelector(".src-l").textContent = L.source;
+      el.querySelector(".freq").textContent = t[2];
+      el.querySelector("summary").textContent = L.table;
+    });
+    if (!D) document.getElementById("stamp").textContent = L.loading;
+  }
+
+  // ---------------------------------------------------------------- formatação
+  function pct(v) { return NF2.format(v) + "%"; }
+  function pd(s) { var p = String(s).split("-"); return new Date(+p[0], (+p[1] || 1) - 1, +p[2] || 1); }
+  function dLong(dt) { return dt.getDate() + " " + L.months[dt.getMonth()] + " " + dt.getFullYear(); }
+  function mLong(s) { var p = s.split("-"); return L.monthsL[+p[1] - 1] + " " + p[0]; }
+  function mShort(dt) { return L.months[dt.getMonth()] + " " + String(dt.getFullYear()).slice(2); }
+  function qLabel(q) { var p = q.split("T"); return L.q(p[0], +p[1]); }
+  function qShort(q) { var p = q.split("T"); return L.qs(p[0], +p[1]); }
+  function dAny(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s) ? dLong(pd(s)) : mLong(s); }
+  function bn(mKz) { return NFG.format(mKz / 1000); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var regionNames = {};
+  function country(item) {
+    if (item.iso && window.Intl && Intl.DisplayNames) {
+      try { regionNames[LANG] = regionNames[LANG] || new Intl.DisplayNames([LANG === "en" ? "en-GB" : "pt-PT"], { type: "region" }); return regionNames[LANG].of(item.iso); } catch (e) {}
+    }
+    return item.nome;
+  }
+  function product(item) { var m = PROD[norm(item.nome)]; return m ? m[LANG === "en" ? 1 : 0] : item.nome; }
 
-  // ---------- estado
-  var D = null, ANOS = 2, FXCUR = "usd";
-  try { var a = +localStorage.getItem("painel-anos"); if (a >= 1 && a <= 3) ANOS = a; } catch (e) {}
-
-  // ---------- cartões
+  // ---------------------------------------------------------------- cartões
   var CARDS = [
-    { id: "pib", title: "Crescimento real do PIB", what: "Variação homóloga do trimestre, em %", src: ["INE", "https://www.ine.gov.ao"], freq: "trimestral" },
-    { id: "pnp", title: "Crescimento real do PIB não petrolífero", what: "Variação homóloga do trimestre, em %", src: ["INE", "https://www.ine.gov.ao"], freq: "trimestral" },
-    { id: "inf", title: "Inflação nacional", what: "Variação homóloga do IPC Nacional, em %", src: ["INE via BNA", "https://www.ine.gov.ao"], freq: "mensal" },
-    { id: "fx", title: "Taxa de câmbio USD/AOA", what: "Kwanzas por 1 dólar · taxa de referência", src: ["BNA", "https://www.bna.ao/#/mercados/mercado-cambial/taxas-cambio"], freq: "dias úteis" },
-    { id: "bna", title: "Taxa BNA", what: "Taxa directora, em %", src: ["BNA", "https://www.bna.ao"], freq: "após cada CPM" },
-    { id: "brent", title: "Preço do petróleo Brent", what: "Média semanal, USD por barril", src: ["EIA", "https://www.eia.gov/dnav/pet/hist/RBRTEw.htm"], freq: "semanal" }
+    { id: "pib", src: ["INE", "https://www.ine.gov.ao"] },
+    { id: "pnp", src: ["INE", "https://www.ine.gov.ao"] },
+    { id: "inf", src: ["INE / BNA", "https://www.ine.gov.ao"] },
+    { id: "fx", src: ["BNA", "https://www.bna.ao/#/mercados/mercado-cambial/taxas-cambio"] },
+    { id: "bna", src: ["BNA", "https://www.bna.ao"] },
+    { id: "brent", src: ["EIA", "https://www.eia.gov/dnav/pet/hist/RBRTEw.htm"] },
+    { id: "exp", src: ["INE", "https://www.ine.gov.ao"], auto: true },
+    { id: "imp", src: ["INE", "https://www.ine.gov.ao"], auto: true },
+    { id: "pop", src: ["INE", "https://www.ine.gov.ao"] }
   ];
   var grid = document.getElementById("grid");
+  function card(id) { return document.getElementById("c-" + id); }
   CARDS.forEach(function (c) {
     var el = document.createElement("section");
     el.className = "card skeleton"; el.id = "c-" + c.id;
     el.innerHTML =
-      '<h2>' + esc(c.title) + '</h2><div class="what">' + esc(c.what) + '</div>' +
+      '<h2></h2><div class="what"></div>' +
       '<div class="figure"><span class="value">00,00</span><span class="delta"></span></div>' +
       '<div class="when">—</div><div class="extra"></div>' +
-      '<div class="legend" hidden></div><div class="chart" role="img"></div>' +
-      '<div class="foot"><span>Fonte: <a href="' + c.src[1] + '" target="_blank" rel="noopener">' + esc(c.src[0]) + '</a> · ' + esc(c.freq) + '</span>' +
-      '<details><summary>Ver tabela</summary></details></div><div class="tbl" hidden></div>';
+      '<div class="legend" hidden></div><div class="chart' + (c.auto ? " auto" : "") + '" role="img"></div>' +
+      '<div class="foot"><span><span class="src-l"></span>: <a href="' + c.src[1] + '" target="_blank" rel="noopener">' + esc(c.src[0]) + '</a> · <span class="freq"></span></span>' +
+      '<details><summary></summary></details></div><div class="tbl" hidden></div>';
     grid.appendChild(el);
     var det = el.querySelector("details"), tbl = el.querySelector(".tbl");
     det.addEventListener("toggle", function () { tbl.hidden = !det.open; });
   });
 
-  // ---------- desenho de gráficos (SVG simples, sem bibliotecas)
+  // ---------------------------------------------------------------- gráficos SVG (sem bibliotecas)
   var NS = "http://www.w3.org/2000/svg";
   function svgEl(tag, attrs, parent) {
     var e = document.createElementNS(NS, tag);
@@ -207,9 +352,14 @@ details[open] summary::after { content: " ▴"; }
     for (var v = lo; v <= hi + step / 2; v += step) t.push(+v.toFixed(10));
     return t;
   }
+  function placeTip(tip, rect, W, H, x, y) {
+    tip.style.left = Math.max(70, Math.min(rect.width - 70, x * rect.width / W)) + "px";
+    tip.style.top = (y * rect.height / H) + "px";
+    tip.classList.add("on");
+  }
 
-  /* opts: kind 'bar'|'line'|'step', series [{name,color,pts:[[x,y]]}] (x = Date ou rótulo),
-     yFmt, xFmt(x)->string tick, tipX(x)->string, tipY(v)->string, zero (bool) */
+  /* opts: kind 'bar'|'line'|'step', series [{name,color,pts:[[x,y]]}],
+     yFmt, xFmt, tipX, tipY, zero, xmax, hi (índice da barra em destaque) */
   function draw(box, opts) {
     box.innerHTML = "";
     var W = box.clientWidth || 320, H = box.clientHeight || 180;
@@ -221,7 +371,6 @@ details[open] summary::after { content: " ▴"; }
     else { var pad = (ymax - ymin) * 0.08 || 1; ymin -= pad; ymax += pad; }
     var ticks = niceTicks(ymin, ymax, 4);
     ymin = ticks[0]; ymax = ticks[ticks.length - 1];
-    // largura do eixo y conforme o maior rótulo
     var maxLab = Math.max.apply(null, ticks.map(function (t) { return opts.yFmt(t).length; }));
     m.l = Math.max(28, maxLab * 6.6 + 8);
     var iw = W - m.l - m.r, ih = H - m.t - m.b;
@@ -232,110 +381,118 @@ details[open] summary::after { content: " ▴"; }
       var tx = svgEl("text", { x: m.l - 8, y: Y(t) + 3.5, "text-anchor": "end", "class": "tick" }, svg);
       tx.textContent = opts.yFmt(t);
     });
-
     var tip = document.createElement("div"); tip.className = "tip"; box.appendChild(tip);
-    var hits = [];
 
     if (opts.kind === "bar") {
-      var s = opts.series[0], n = s.pts.length, band = iw / n;
+      var s = opts.series[0], n = s.pts.length, band = iw / n, hits = [];
+      var hi = opts.hi != null ? opts.hi : n - 1;
       var bw = Math.min(24, band * 0.62);
       var every = Math.ceil(n / Math.max(1, Math.floor(iw / 46)));
       s.pts.forEach(function (p, i) {
         var cx = m.l + band * i + band / 2, y0 = Y(0), y1 = Y(p[1]);
-        var h = Math.abs(y1 - y0), r = Math.min(4, h / 2, bw / 2), x = cx - bw / 2;
-        var up = p[1] >= 0, top = up ? y1 : y0, d;
-        if (up) d = "M" + x + "," + y0 + "V" + (top + r) + "Q" + x + "," + top + " " + (x + r) + "," + top + "H" + (x + bw - r) + "Q" + (x + bw) + "," + top + " " + (x + bw) + "," + (top + r) + "V" + y0 + "Z";
+        var h = Math.abs(y1 - y0), r = Math.min(4, h / 2, bw / 2), x = cx - bw / 2, d;
+        if (p[1] >= 0) d = "M" + x + "," + y0 + "V" + (y1 + r) + "Q" + x + "," + y1 + " " + (x + r) + "," + y1 + "H" + (x + bw - r) + "Q" + (x + bw) + "," + y1 + " " + (x + bw) + "," + (y1 + r) + "V" + y0 + "Z";
         else d = "M" + x + "," + y0 + "V" + (y1 - r) + "Q" + x + "," + y1 + " " + (x + r) + "," + y1 + "H" + (x + bw - r) + "Q" + (x + bw) + "," + y1 + " " + (x + bw) + "," + (y1 - r) + "V" + y0 + "Z";
-        var bar = svgEl("path", { d: d, fill: s.color, opacity: i === n - 1 ? 1 : 0.55 }, svg);
+        var bar = svgEl("path", { d: d, fill: s.color, opacity: i === hi ? 1 : 0.55 }, svg);
         if ((n - 1 - i) % every === 0) {
           var t = svgEl("text", { x: cx, y: H - 6, "text-anchor": "middle", "class": "tick" }, svg);
           t.textContent = opts.xFmt(p[0]);
         }
         hits.push({ x: cx, y: Math.min(y0, y1), mark: bar, html: "<b>" + esc(opts.tipX(p[0])) + "</b><br>" + esc(opts.tipY(p[1])) });
       });
-      // valor na última barra
-      var last = s.pts[n - 1], lx = m.l + band * (n - 1) + band / 2;
-      var lt = svgEl("text", { x: lx, y: last[1] >= 0 ? Y(last[1]) - 6 : Y(last[1]) + 14, "text-anchor": "middle", "class": "tick", style: "fill:var(--text-primary);font-weight:600" }, svg);
-      lt.textContent = opts.tipY(last[1]);
-    } else {
-      var xs = []; opts.series.forEach(function (s) { s.pts.forEach(function (p) { xs.push(+p[0]); }); });
-      var xmin = Math.min.apply(null, xs), xmax = opts.xmax ? +opts.xmax : Math.max.apply(null, xs);
-      function X(t) { return m.l + (t - xmin) / (xmax - xmin || 1) * iw; }
-      // marcas no eixo x: inícios de mês espaçados
-      var months = [], d0 = new Date(xmin); d0 = new Date(d0.getFullYear(), d0.getMonth() + 1, 1);
-      for (var d = d0; +d <= xmax; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) months.push(d);
-      var stepM = [1, 2, 3, 4, 6, 12].find(function (k) { return months.length / k <= Math.max(2, Math.floor(iw / 58)); }) || 12;
-      months.filter(function (dt) { return dt.getMonth() % stepM === 0; }).forEach(function (dt) {
-        var t = svgEl("text", { x: X(+dt), y: H - 6, "text-anchor": "middle", "class": "tick" }, svg);
-        t.textContent = mShort(dt);
-      });
-      opts.series.forEach(function (s, si) {
-        var pts = s.pts.slice();
-        if (opts.kind === "step" && opts.xmax) pts.push([opts.xmax, pts[pts.length - 1][1]]);
-        var path = "";
-        pts.forEach(function (p, i) {
-          var x = X(+p[0]), y = Y(p[1]);
-          if (i === 0) path = "M" + x + "," + y;
-          else if (opts.kind === "step") path += "H" + x + "V" + y;
-          else path += "L" + x + "," + y;
-        });
-        if (opts.series.length === 1) {
-          svgEl("path", { d: path + "V" + (m.t + ih) + "H" + X(+pts[0][0]) + "Z", fill: "var(--wash-1)" }, svg);
-        }
-        svgEl("path", { d: path, fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
-        var lp = s.pts[s.pts.length - 1];
-        svgEl("circle", { cx: X(+lp[0]), cy: Y(lp[1]), r: 4, fill: s.color, stroke: "var(--surface-1)", "stroke-width": 2 }, svg);
-      });
-      // camada de interacção: cruz + pontos
-      var cross = svgEl("line", { y1: m.t, y2: m.t + ih, "class": "cross", visibility: "hidden" }, svg);
-      var dots = opts.series.map(function (s) { return svgEl("circle", { r: 4, fill: s.color, stroke: "var(--surface-1)", "stroke-width": 2, visibility: "hidden" }, svg); });
-      var base = opts.series[0].pts;
-      var ov = svgEl("rect", { x: m.l, y: 0, width: iw, height: H, fill: "transparent" }, svg);
-      function near(arr, t) { var lo = 0, hi = arr.length - 1; while (hi - lo > 1) { var mid = (lo + hi) >> 1; if (+arr[mid][0] <= t) lo = mid; else hi = mid; } return Math.abs(+arr[lo][0] - t) <= Math.abs(+arr[hi][0] - t) ? arr[lo] : arr[hi]; }
-      function nearLE(arr, t) { var r = arr[0]; for (var i = 0; i < arr.length; i++) if (+arr[i][0] <= t) r = arr[i]; return r; }
-      function move(ev) {
-        var rect = svg.getBoundingClientRect(), px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - rect.left;
-        var t = xmin + (px * W / rect.width - m.l) / iw * (xmax - xmin);
-        var p0 = opts.kind === "step" ? nearLE(base, t) : near(base, t);
-        var tx = opts.kind === "step" ? Math.max(xmin, Math.min(xmax, t)) : +p0[0];
-        var x = X(tx);
-        cross.setAttribute("x1", x); cross.setAttribute("x2", x); cross.setAttribute("visibility", "visible");
-        var lines = ["<b>" + esc(opts.tipX(opts.kind === "step" ? p0[0] : p0[0])) + "</b>"], ytop = H;
-        opts.series.forEach(function (s, i) {
-          var p = opts.kind === "step" ? nearLE(s.pts, t) : near(s.pts, +p0[0]);
-          var cy = Y(p[1]); ytop = Math.min(ytop, cy);
-          dots[i].setAttribute("cx", opts.kind === "step" ? x : X(+p[0])); dots[i].setAttribute("cy", cy); dots[i].setAttribute("visibility", "visible");
-          lines.push((opts.series.length > 1 ? '<span class="k" style="background:' + s.color + '"></span>' + esc(s.name) + ": " : "") + esc(opts.tipY(p[1])));
-        });
-        tip.innerHTML = lines.join("<br>");
-        var bx = x * rect.width / W;
-        tip.style.left = Math.max(60, Math.min(rect.width - 60, bx)) + "px";
-        tip.style.top = (ytop * rect.height / H) + "px";
-        tip.classList.add("on");
-      }
-      function leave() { tip.classList.remove("on"); cross.setAttribute("visibility", "hidden"); dots.forEach(function (d) { d.setAttribute("visibility", "hidden"); }); }
-      ov.addEventListener("mousemove", move); ov.addEventListener("touchstart", move, { passive: true }); ov.addEventListener("touchmove", move, { passive: true });
-      ov.addEventListener("mouseleave", leave); ov.addEventListener("touchend", leave);
+      var hp = s.pts[hi], hx = m.l + band * hi + band / 2;
+      var lt = svgEl("text", { x: hx, y: hp[1] >= 0 ? Y(hp[1]) - 6 : Y(hp[1]) + 14, "text-anchor": "middle", "class": "tick", style: "fill:var(--text-primary);font-weight:600" }, svg);
+      lt.textContent = opts.tipY(hp[1]);
+      var ovb = svgEl("rect", { x: m.l, y: 0, width: iw, height: H, fill: "transparent" }, svg);
+      var moveB = function (ev) {
+        var rect = svg.getBoundingClientRect(), px = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - rect.left) * W / rect.width;
+        var best = hits.reduce(function (a, h) { return Math.abs(h.x - px) < Math.abs(a.x - px) ? h : a; });
+        hits.forEach(function (h) { h.mark.style.filter = h === best ? "brightness(0.9)" : ""; });
+        tip.innerHTML = best.html; placeTip(tip, rect, W, H, best.x, best.y);
+      };
+      var leaveB = function () { tip.classList.remove("on"); hits.forEach(function (h) { h.mark.style.filter = ""; }); };
+      ovb.addEventListener("mousemove", moveB); ovb.addEventListener("touchstart", moveB, { passive: true });
+      ovb.addEventListener("mouseleave", leaveB); ovb.addEventListener("touchend", leaveB);
       return;
     }
-    // hover das barras
-    var ovb = svgEl("rect", { x: m.l, y: 0, width: iw, height: H, fill: "transparent" }, svg);
-    function moveB(ev) {
-      var rect = svg.getBoundingClientRect(), px = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - rect.left) * W / rect.width;
-      var best = hits.reduce(function (a, h) { return Math.abs(h.x - px) < Math.abs(a.x - px) ? h : a; });
-      hits.forEach(function (h) { h.mark.style.filter = h === best ? "brightness(0.9)" : ""; });
-      tip.innerHTML = best.html;
-      tip.style.left = Math.max(60, Math.min(rect.width - 60, best.x * rect.width / W)) + "px";
-      tip.style.top = (best.y * rect.height / H) + "px";
-      tip.classList.add("on");
+
+    var xs = []; opts.series.forEach(function (s) { s.pts.forEach(function (p) { xs.push(+p[0]); }); });
+    var xmin = Math.min.apply(null, xs), xmax = opts.xmax ? +opts.xmax : Math.max.apply(null, xs);
+    function X(t) { return m.l + (t - xmin) / (xmax - xmin || 1) * iw; }
+    var months = [], d0 = new Date(xmin); d0 = new Date(d0.getFullYear(), d0.getMonth() + 1, 1);
+    for (var d = d0; +d <= xmax; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) months.push(d);
+    var stepM = [1, 2, 3, 4, 6, 12].find(function (k) { return months.length / k <= Math.max(2, Math.floor(iw / 58)); }) || 12;
+    months.filter(function (dt) { return dt.getMonth() % stepM === 0; }).forEach(function (dt) {
+      var t = svgEl("text", { x: X(+dt), y: H - 6, "text-anchor": "middle", "class": "tick" }, svg);
+      t.textContent = mShort(dt);
+    });
+    opts.series.forEach(function (s) {
+      var pts = s.pts.slice();
+      if (opts.kind === "step" && opts.xmax) pts.push([opts.xmax, pts[pts.length - 1][1]]);
+      var path = "";
+      pts.forEach(function (p, i) {
+        var x = X(+p[0]), y = Y(p[1]);
+        if (i === 0) path = "M" + x + "," + y;
+        else if (opts.kind === "step") path += "H" + x + "V" + y;
+        else path += "L" + x + "," + y;
+      });
+      svgEl("path", { d: path + "V" + (m.t + ih) + "H" + X(+pts[0][0]) + "Z", fill: "var(--wash-1)" }, svg);
+      svgEl("path", { d: path, fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+      var lp = s.pts[s.pts.length - 1];
+      svgEl("circle", { cx: X(+lp[0]), cy: Y(lp[1]), r: 4, fill: s.color, stroke: "var(--surface-1)", "stroke-width": 2 }, svg);
+    });
+    var cross = svgEl("line", { y1: m.t, y2: m.t + ih, "class": "cross", visibility: "hidden" }, svg);
+    var dots = opts.series.map(function (s) { return svgEl("circle", { r: 4, fill: s.color, stroke: "var(--surface-1)", "stroke-width": 2, visibility: "hidden" }, svg); });
+    var base = opts.series[0].pts;
+    var ov = svgEl("rect", { x: m.l, y: 0, width: iw, height: H, fill: "transparent" }, svg);
+    function near(arr, t) { var lo = 0, hi = arr.length - 1; while (hi - lo > 1) { var mid = (lo + hi) >> 1; if (+arr[mid][0] <= t) lo = mid; else hi = mid; } return Math.abs(+arr[lo][0] - t) <= Math.abs(+arr[hi][0] - t) ? arr[lo] : arr[hi]; }
+    function nearLE(arr, t) { var r = arr[0]; for (var i = 0; i < arr.length; i++) if (+arr[i][0] <= t) r = arr[i]; return r; }
+    function move(ev) {
+      var rect = svg.getBoundingClientRect(), px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - rect.left;
+      var t = xmin + (px * W / rect.width - m.l) / iw * (xmax - xmin);
+      var step = opts.kind === "step";
+      var p0 = step ? nearLE(base, t) : near(base, t);
+      var x = X(step ? Math.max(xmin, Math.min(xmax, t)) : +p0[0]);
+      cross.setAttribute("x1", x); cross.setAttribute("x2", x); cross.setAttribute("visibility", "visible");
+      var lines = ["<b>" + esc(opts.tipX(p0[0])) + "</b>"], ytop = H;
+      opts.series.forEach(function (s, i) {
+        var p = step ? nearLE(s.pts, t) : near(s.pts, +p0[0]);
+        var cy = Y(p[1]); ytop = Math.min(ytop, cy);
+        dots[i].setAttribute("cx", step ? x : X(+p[0])); dots[i].setAttribute("cy", cy); dots[i].setAttribute("visibility", "visible");
+        lines.push(esc(opts.tipY(p[1])));
+      });
+      tip.innerHTML = lines.join("<br>"); placeTip(tip, rect, W, H, x, ytop);
     }
-    function leaveB() { tip.classList.remove("on"); hits.forEach(function (h) { h.mark.style.filter = ""; }); }
-    ovb.addEventListener("mousemove", moveB); ovb.addEventListener("touchstart", moveB, { passive: true });
-    ovb.addEventListener("mouseleave", leaveB); ovb.addEventListener("touchend", leaveB);
+    function leave() { tip.classList.remove("on"); cross.setAttribute("visibility", "hidden"); dots.forEach(function (d) { d.setAttribute("visibility", "hidden"); }); }
+    ov.addEventListener("mousemove", move); ov.addEventListener("touchstart", move, { passive: true }); ov.addEventListener("touchmove", move, { passive: true });
+    ov.addEventListener("mouseleave", leave); ov.addEventListener("touchend", leave);
   }
 
-  // ---------- preenchimento dos cartões
-  function card(id) { return document.getElementById("c-" + id); }
+  // barras horizontais em HTML (top 5): o nome fica legível em qualquer largura
+  function drawTop(box, items) {
+    var max = Math.max.apply(null, items.map(function (it) { return it.share; })) || 1;
+    var html = '<ol class="hb">';
+    items.forEach(function (it, i) {
+      html += '<li tabindex="0" data-i="' + i + '"><span class="nm" title="' + esc(it.name) + '"><span class="rk">' + (i + 1) + '</span>' + esc(it.name) + '</span>' +
+        '<span class="pv">' + pct(it.share) + '</span><span class="tr"><span class="br" style="width:' + (it.share / max * 100).toFixed(2) + '%"></span></span></li>';
+    });
+    box.innerHTML = html + "</ol>";
+    var tip = document.createElement("div"); tip.className = "tip"; box.appendChild(tip);
+    box.querySelectorAll("li").forEach(function (li) {
+      function show() {
+        var it = items[+li.dataset.i], br = box.getBoundingClientRect(), r = li.getBoundingClientRect();
+        tip.innerHTML = "<b>" + esc(it.name) + "</b><br>" + esc(L.share) + ": " + pct(it.share) + "<br>" + esc(L.value) + ": " + bn(it.value) + " " + esc(L.bnKz) +
+          (it.yoy != null ? "<br>" + esc(L.yoyShort) + ": " + (it.yoy > 0 ? "+" : "") + pct(it.yoy) : "");
+        tip.style.left = Math.min(br.width - 90, Math.max(90, r.left - br.left + 140)) + "px";
+        tip.style.top = (r.top - br.top) + "px";
+        tip.classList.add("on");
+      }
+      li.addEventListener("mouseenter", show); li.addEventListener("focus", show);
+      li.addEventListener("mouseleave", function () { tip.classList.remove("on"); }); li.addEventListener("blur", function () { tip.classList.remove("on"); });
+    });
+  }
+
+  // ---------------------------------------------------------------- preenchimento
   function setFig(id, valueHtml, delta, when, extra) {
     var c = card(id); c.classList.remove("skeleton");
     c.querySelector(".value").innerHTML = valueHtml;
@@ -344,59 +501,59 @@ details[open] summary::after { content: " ▴"; }
     c.querySelector(".when").textContent = when;
     c.querySelector(".extra").innerHTML = extra || "";
   }
-  function setTable(id, head, rows) {
+  function setTable(id, head, rows, keepOrder) {
     var h = "<table><thead><tr>" + head.map(function (x) { return "<th>" + esc(x) + "</th>"; }).join("") + "</tr></thead><tbody>";
-    rows.slice().reverse().forEach(function (r) { h += "<tr>" + r.map(function (x) { return "<td>" + esc(x) + "</td>"; }).join("") + "</tr>"; });
+    (keepOrder ? rows : rows.slice().reverse()).forEach(function (r) { h += "<tr>" + r.map(function (x) { return "<td>" + esc(x) + "</td>"; }).join("") + "</tr>"; });
     card(id).querySelector(".tbl").innerHTML = h + "</tbody></table>";
   }
+  function arrow(d) { return Math.abs(d) < 0.005 ? "=" : d > 0 ? "▲" : "▼"; }
   function deltaPP(cur, prev, label, goodUp) {
-    var d = cur - prev, a = Math.abs(d);
-    var arrow = a < 0.005 ? "=" : d > 0 ? "▲" : "▼";
-    var cls = a < 0.005 ? "flat" : ((d > 0) === goodUp ? "up" : "down");
-    if (goodUp === null) cls = "flat";
-    return { cls: cls, txt: arrow + " " + F2.format(a) + " p.p. " + label };
+    var d = cur - prev, cls = Math.abs(d) < 0.005 || goodUp === null ? "flat" : ((d > 0) === goodUp ? "up" : "down");
+    return { cls: cls, txt: arrow(d) + " " + NF2.format(Math.abs(d)) + " " + L.pp + " " + label };
   }
-  function deltaPct(cur, prev, label) {
-    var d = (cur / prev - 1) * 100, arrow = Math.abs(d) < 0.005 ? "=" : d > 0 ? "▲" : "▼";
-    return { cls: "flat", txt: arrow + " " + F1.format(Math.abs(d)) + "% " + label };
-  }
+  function deltaPct(cur, prev, label) { var d = (cur / prev - 1) * 100; return { cls: "flat", txt: arrow(d) + " " + NF1.format(Math.abs(d)) + "% " + label }; }
+  function deltaRate(d, label) { return { cls: "flat", txt: arrow(d) + " " + NF1.format(Math.abs(d)) + "% " + label }; }
   function cutoff(anos) { var t = new Date(); t.setFullYear(t.getFullYear() - anos); return t; }
-  function since(arr, anos, parse) { var c = cutoff(anos); var out = arr.filter(function (p) { return parse(p[0]) >= c; }); return out.length >= 2 ? out : arr.slice(-2); }
-  function aria(id, txt) { card(id).querySelector(".chart").setAttribute("aria-label", txt); }
+  function since(arr, anos) { var c = cutoff(anos); var out = arr.filter(function (p) { return pd(p[0]) >= c; }); return out.length >= 2 ? out : arr.slice(-2); }
+  function aria(id, kind, txt) { card(id).querySelector(".chart").setAttribute("aria-label", L.chartAria[kind] + ": " + txt); }
+  function legendSeg(id, name, opts, cur, onPick) {
+    var lg = card(id).querySelector(".legend"); lg.hidden = false;
+    lg.innerHTML = '<div class="seg small" role="group" aria-label="' + esc(name) + '">' + opts.map(function (o) {
+      return '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (o[0] === cur) + '">' + esc(o[1]) + "</button>";
+    }).join("") + "</div>";
+    lg.querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { onPick(b.dataset.v); }); });
+  }
 
   function render() {
     if (!D) return;
-    var css = getComputedStyle(document.documentElement);
-    var C1 = css.getPropertyValue("--series-1").trim(), C2 = css.getPropertyValue("--series-2").trim();
+    var C1 = getComputedStyle(document.documentElement).getPropertyValue("--series-1").trim();
     var nQ = ANOS * 4;
 
-    // PIB
+    // PIB e PIB não petrolífero
     [["pib", "total"], ["pnp", "nao_petrolifero"]].forEach(function (k) {
       var s = D.pib && D.pib[k[1]];
       if (!s || !s.length) return;
       var last = s[s.length - 1], prev = s[s.length - 2];
       var yoy = s.find(function (p) { var a = p[0].split("T"), b = last[0].split("T"); return +a[0] === b[0] - 1 && a[1] === b[1]; });
-      setFig(k[0], F2.format(last[1]) + "<small>%</small>", prev ? deltaPP(last[1], prev[1], "vs. trimestre anterior", true) : null,
-        qLabel(last[0]) + (D.pib.periodo ? " · publicação mais recente do INE" : ""),
-        yoy ? "Mesmo trimestre do ano anterior: <b>" + pct(yoy[1]) + "</b>" : "");
-      var pts = s.slice(-nQ);
-      draw(card(k[0]).querySelector(".chart"), { kind: "bar", zero: true, series: [{ name: "PIB", color: C1, pts: pts }],
-        yFmt: function (v) { return F0.format(v) + "%"; }, xFmt: qShort, tipX: qLabel, tipY: pct });
-      aria(k[0], "Gráfico de barras: variação homóloga trimestral, último valor " + pct(last[1]) + " no " + qLabel(last[0]));
-      setTable(k[0], ["Trimestre", "Var. homóloga"], s.map(function (p) { return [qLabel(p[0]), pct(p[1])]; }));
+      setFig(k[0], NF2.format(last[1]) + "<small>%</small>", prev ? deltaPP(last[1], prev[1], L.vsPrevQ, true) : null,
+        qLabel(last[0]) + " · " + L.latestINE, yoy ? esc(L.sameQLastYear) + "<b>" + pct(yoy[1]) + "</b>" : "");
+      draw(card(k[0]).querySelector(".chart"), { kind: "bar", zero: true, series: [{ color: C1, pts: s.slice(-nQ) }],
+        yFmt: function (v) { return NF0.format(v) + "%"; }, xFmt: qShort, tipX: qLabel, tipY: pct });
+      aria(k[0], "bar", pct(last[1]) + ", " + qLabel(last[0]));
+      setTable(k[0], [L.th.quarter, L.th.yoy], s.map(function (p) { return [qLabel(p[0]), pct(p[1])]; }));
     });
 
     // Inflação
     var inf = D.inflacao;
-    if (inf && inf.length) {
+    if (inf && inf.length > 1) {
       var il = inf[inf.length - 1], ip = inf[inf.length - 2];
       var iy = inf.find(function (p) { var a = p[0].split("-"), b = il[0].split("-"); return +a[0] === b[0] - 1 && a[1] === b[1]; });
-      setFig("inf", F2.format(il[1]) + "<small>%</small>", deltaPP(il[1], ip[1], "vs. mês anterior", false), mLong(il[0]),
-        iy ? "Há um ano: <b>" + pct(iy[1]) + "</b>" : "");
-      draw(card("inf").querySelector(".chart"), { kind: "line", series: [{ name: "Inflação", color: C1, pts: since(inf, ANOS, pd).map(function (p) { return [pd(p[0]), p[1]]; }) }],
-        yFmt: function (v) { return F0.format(v) + "%"; }, tipX: function (d) { return MESES_L[d.getMonth()] + " " + d.getFullYear(); }, tipY: pct });
-      aria("inf", "Gráfico de linha: inflação homóloga mensal, último valor " + pct(il[1]) + " em " + mLong(il[0]));
-      setTable("inf", ["Mês", "Inflação homóloga"], inf.map(function (p) { return [mLong(p[0]), pct(p[1])]; }));
+      setFig("inf", NF2.format(il[1]) + "<small>%</small>", deltaPP(il[1], ip[1], L.vsPrevM, false), mLong(il[0]),
+        iy ? esc(L.yearAgo) + "<b>" + pct(iy[1]) + "</b>" : "");
+      draw(card("inf").querySelector(".chart"), { kind: "line", series: [{ color: C1, pts: since(inf, ANOS).map(function (p) { return [pd(p[0]), p[1]]; }) }],
+        yFmt: function (v) { return NF0.format(v) + "%"; }, tipX: function (d) { return L.monthsL[d.getMonth()] + " " + d.getFullYear(); }, tipY: pct });
+      aria("inf", "line", pct(il[1]) + ", " + mLong(il[0]));
+      setTable("inf", [L.th.month, L.th.infl], inf.map(function (p) { return [mLong(p[0]), pct(p[1])]; }));
     }
 
     // Câmbio
@@ -404,83 +561,108 @@ details[open] summary::after { content: " ▴"; }
     if (fx && fx.usd && fx.usd.length) {
       var u = fx.usd, ul = u[u.length - 1], el = fx.eur ? fx.eur[fx.eur.length - 1] : null;
       var ref = u.filter(function (p) { return pd(p[0]) <= cutoff(1); }).pop();
-      setFig("fx", F2.format(ul[1]) + "<small>Kz</small>", ref ? deltaPct(ul[1], ref[1], "em 12 meses") : null,
-        "Cotação de " + dLong(pd(ul[0])),
-        el ? "EUR/AOA: <b>" + F2.format(el[1]) + " Kz</b> · " + dLong(pd(el[0])) : "");
-      var cur = FXCUR === "eur" && fx.eur ? fx.eur : u, curName = FXCUR === "eur" && fx.eur ? "EUR/AOA" : "USD/AOA";
-      draw(card("fx").querySelector(".chart"), { kind: "line", series: [{ name: curName, color: C1, pts: since(cur, ANOS, pd).map(function (p) { return [pd(p[0]), p[1]]; }) }],
-        yFmt: function (v) { return F0.format(v); }, tipX: dLong, tipY: function (v) { return curName + ": " + F2.format(v) + " Kz"; } });
-      var lg = card("fx").querySelector(".legend"); lg.hidden = false;
-      if (!lg.firstChild) {
-        lg.innerHTML = '<div class="seg small" role="group" aria-label="Moeda do gráfico"><button type="button" data-cur="usd">USD/AOA</button><button type="button" data-cur="eur">EUR/AOA</button></div>';
-        lg.querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { FXCUR = b.dataset.cur; render(); }); });
-      }
-      lg.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.cur === FXCUR)); });
-      aria("fx", "Gráfico de linha: taxa de câmbio de referência " + curName);
+      setFig("fx", NF2.format(ul[1]) + "<small>Kz</small>", ref ? deltaPct(ul[1], ref[1], L.in12m) : null,
+        L.quote + dLong(pd(ul[0])), el ? "EUR/AOA: <b>" + NF2.format(el[1]) + " Kz</b> · " + dLong(pd(el[0])) : "");
+      var isEur = FXCUR === "eur" && fx.eur, cur = isEur ? fx.eur : u, curName = isEur ? "EUR/AOA" : "USD/AOA";
+      if (fx.eur) legendSeg("fx", curName, [["usd", "USD/AOA"], ["eur", "EUR/AOA"]], FXCUR, function (v) { FXCUR = v; render(); });
+      draw(card("fx").querySelector(".chart"), { kind: "line", series: [{ color: C1, pts: since(cur, ANOS).map(function (p) { return [pd(p[0]), p[1]]; }) }],
+        yFmt: function (v) { return NF0.format(v); }, tipX: dLong, tipY: function (v) { return curName + ": " + NF2.format(v) + " Kz"; } });
+      aria("fx", "line", curName);
       var eurMap = {}; (fx.eur || []).forEach(function (p) { eurMap[p[0]] = p[1]; });
-      setTable("fx", ["Data", "USD/AOA", "EUR/AOA"], u.map(function (p) { return [dLong(pd(p[0])), F2.format(p[1]), eurMap[p[0]] != null ? F2.format(eurMap[p[0]]) : "—"]; }));
+      setTable("fx", [L.th.date, "USD/AOA", "EUR/AOA"], u.map(function (p) { return [dLong(pd(p[0])), NF2.format(p[1]), eurMap[p[0]] != null ? NF2.format(eurMap[p[0]]) : "—"]; }));
     }
 
     // Taxa BNA
     var tb = D.taxa_bna;
     if (tb && tb.historico && tb.historico.length) {
       var h = tb.historico, hl = h[h.length - 1], hp = h[h.length - 2];
-      var dd = /^\d{4}-\d{2}-\d{2}$/.test(hl[0]) ? dLong(pd(hl[0])) : mLong(hl[0]);
-      setFig("bna", F2.format(hl[1]) + "<small>%</small>", hp ? deltaPP(hl[1], hp[1], "na última decisão", null) : null,
-        "Última decisão: " + dd, hp ? "Taxa anterior: <b>" + pct(hp[1]) + "</b>" : "");
+      setFig("bna", NF2.format(hl[1]) + "<small>%</small>", hp ? deltaPP(hl[1], hp[1], L.vsLastDec, null) : null,
+        L.lastDecision + dAny(hl[0]), hp ? esc(L.prevRate) + "<b>" + pct(hp[1]) + "</b>" : "");
       var c0 = cutoff(ANOS), hpts = h.map(function (p) { return [pd(p[0]), p[1]]; });
       var before = hpts.filter(function (p) { return p[0] < c0; }).pop();
       var vis = hpts.filter(function (p) { return p[0] >= c0; });
       if (before) vis.unshift([c0, before[1]]);
-      draw(card("bna").querySelector(".chart"), { kind: "step", xmax: new Date(), series: [{ name: "Taxa BNA", color: C1, pts: vis }],
-        yFmt: function (v) { return F0.format(v) + "%"; }, tipX: function (d) { return "Desde " + (d.getDate() === 1 ? MESES_L[d.getMonth()] + " " + d.getFullYear() : dLong(d)); }, tipY: pct });
-      aria("bna", "Gráfico em degraus: taxa BNA, actualmente " + pct(hl[1]));
-      setTable("bna", ["Decisão", "Taxa BNA"], h.map(function (p) { return [/^\d{4}-\d{2}-\d{2}$/.test(p[0]) ? dLong(pd(p[0])) : mLong(p[0]), pct(p[1])]; }));
+      draw(card("bna").querySelector(".chart"), { kind: "step", xmax: new Date(), series: [{ color: C1, pts: vis }],
+        yFmt: function (v) { return NF0.format(v) + "%"; }, tipX: function (d) { return L.since + (d.getDate() === 1 ? L.monthsL[d.getMonth()] + " " + d.getFullYear() : dLong(d)); }, tipY: pct });
+      aria("bna", "step", pct(hl[1]));
+      setTable("bna", [L.th.decision, L.th.rate], h.map(function (p) { return [dAny(p[0]), pct(p[1])]; }));
     }
 
     // Brent
     var br = D.brent;
-    if (br && br.length) {
+    if (br && br.length > 1) {
       var bl = br[br.length - 1], bp = br[br.length - 2];
-      var bavg = br.slice(-52).reduce(function (a, p) { return a + p[1]; }, 0) / Math.min(52, br.length);
-      setFig("brent", F2.format(bl[1]) + "<small>USD</small>", deltaPct(bl[1], bp[1], "vs. semana anterior"),
-        "Semana terminada a " + dLong(pd(bl[0])), "Média das últimas 52 semanas: <b>" + F2.format(bavg) + " USD</b>");
-      draw(card("brent").querySelector(".chart"), { kind: "line", series: [{ name: "Brent", color: C1, pts: since(br, ANOS, pd).map(function (p) { return [pd(p[0]), p[1]]; }) }],
-        yFmt: function (v) { return F0.format(v); }, tipX: function (d) { return "Semana de " + dLong(d); }, tipY: function (v) { return F2.format(v) + " USD/barril"; } });
-      aria("brent", "Gráfico de linha: preço semanal do Brent, último valor " + F2.format(bl[1]) + " USD");
-      setTable("brent", ["Semana", "USD/barril"], br.map(function (p) { return [dLong(pd(p[0])), F2.format(p[1])]; }));
+      var last52 = br.slice(-52), bavg = last52.reduce(function (a, p) { return a + p[1]; }, 0) / last52.length;
+      setFig("brent", NF2.format(bl[1]) + "<small>USD</small>", deltaPct(bl[1], bp[1], L.vsPrevW),
+        L.weekEnded + dLong(pd(bl[0])), esc(L.avg52) + "<b>" + NF2.format(bavg) + " USD</b>");
+      draw(card("brent").querySelector(".chart"), { kind: "line", series: [{ color: C1, pts: since(br, ANOS).map(function (p) { return [pd(p[0]), p[1]]; }) }],
+        yFmt: function (v) { return NF0.format(v); }, tipX: function (d) { return L.weekOf + dLong(d); }, tipY: function (v) { return NF2.format(v) + L.usdbbl; } });
+      aria("brent", "line", NF2.format(bl[1]) + " USD");
+      setTable("brent", [L.th.week, L.th.usdbbl], br.map(function (p) { return [dLong(pd(p[0])), NF2.format(p[1])]; }));
+    }
+
+    // Comércio externo: top 5
+    var ce = D.comercio;
+    if (ce && ce.exportacao) {
+      [["exp", "exportacao"], ["imp", "importacao"]].forEach(function (k) {
+        var x = ce[k[1]];
+        var lista = (TRADEBY === "paises" ? x.paises : x.produtos) || [];
+        var items = lista.map(function (it) { return { name: TRADEBY === "paises" ? country(it) : product(it), share: it.peso, value: it.valor, yoy: it.var_homologa }; });
+        var mes = ce.referencia ? mLong(ce.referencia) : ce.periodo;
+        setFig(k[0], NF2.format(x.total / 1e6) + "<small>" + esc(L.tnKz) + "</small>", x.var_homologa != null ? deltaRate(x.var_homologa, L.yoy) : null,
+          L.totalMonth + " · " + mes, "");
+        legendSeg(k[0], L.byWhat, [["produtos", L.products], ["paises", L.countries]], TRADEBY, function (v) { TRADEBY = v; render(); });
+        drawTop(card(k[0]).querySelector(".chart"), items);
+        aria(k[0], "bar", items.map(function (it) { return it.name + " " + pct(it.share); }).join("; "));
+        setTable(k[0], [L.th.item, L.share, L.value + " (" + L.bnKz + ")", L.yoyShort],
+          items.map(function (it) { return [it.name, pct(it.share), bn(it.value), it.yoy != null ? pct(it.yoy) : "—"]; }), true);
+      });
+    }
+
+    // População
+    var po = D.populacao;
+    if (po && po.crescimento && po.crescimento.length) {
+      var yr = new Date().getFullYear(), cr = po.crescimento;
+      var curI = cr.findIndex(function (c) { return c.ate === yr && c.ate - c.de === 1; });
+      if (curI < 0) curI = cr.length - 1;
+      var cc = cr[curI], pc = cr[curI - 1];
+      var popMap = {}; po.serie.forEach(function (p) { popMap[p[0]] = p[1]; });
+      setFig("pop", NF2.format(cc.taxa) + "<small>%</small>", pc && pc.ate - pc.de === 1 ? deltaPP(cc.taxa, pc.taxa, L.vsPrevY, null) : null,
+        L.popYear(cc.ate), popMap[cc.ate] ? esc(L.popTotal(cc.ate)) + "<b>" + NF2.format(popMap[cc.ate] / 1e6) + " " + esc(L.million) + "</b>" : "");
+      var labels = cr.map(function (c) { return c.ate - c.de === 1 ? String(c.ate) : L.popAvg(c.de, c.ate); });
+      var tips = cr.map(function (c) { return c.ate - c.de === 1 ? String(c.ate) : L.popAvgTip(c.de, c.ate); });
+      draw(card("pop").querySelector(".chart"), { kind: "bar", zero: true, hi: curI, series: [{ color: C1, pts: cr.map(function (c, i) { return [i, c.taxa]; }) }],
+        yFmt: function (v) { return NF1.format(v) + "%"; }, xFmt: function (i) { return labels[i]; }, tipX: function (i) { return tips[i]; }, tipY: pct });
+      aria("pop", "bar", pct(cc.taxa) + ", " + cc.ate);
+      setTable("pop", [L.th.year, L.th.growth, L.th.pop], cr.map(function (c, i) { return [tips[i], pct(c.taxa), popMap[c.ate] ? NF0.format(popMap[c.ate]) : "—"]; }));
     }
 
     var up = D.actualizado ? new Date(D.actualizado) : null;
-    document.getElementById("stamp").textContent = (D._live ? "Câmbio, inflação e taxa BNA em tempo real · " : "") +
-      (up ? "Base verificada a " + dLong(up) + ", " + String(up.getHours()).padStart(2, "0") + ":" + String(up.getMinutes()).padStart(2, "0") : "");
+    document.getElementById("stamp").textContent = (D._live ? L.live + " · " : "") +
+      (up ? L.checked + dLong(up) + ", " + String(up.getHours()).padStart(2, "0") + ":" + String(up.getMinutes()).padStart(2, "0") : "");
   }
 
-  // ---------- controlo do período
-  var btns = document.querySelectorAll(".seg button");
-  function syncBtns() { btns.forEach(function (b) { b.setAttribute("aria-pressed", String(+b.dataset.anos === ANOS)); }); }
-  syncBtns();
-  btns.forEach(function (b) {
-    b.addEventListener("click", function () {
-      ANOS = +b.dataset.anos; syncBtns();
-      try { localStorage.setItem("painel-anos", ANOS); } catch (e) {}
-      render();
-    });
-  });
+  // ---------------------------------------------------------------- controlos
+  setLang(LANG);
+  var anosBtns = document.querySelectorAll("#seg-anos button");
+  function syncAnos() { anosBtns.forEach(function (b) { b.setAttribute("aria-pressed", String(+b.dataset.anos === ANOS)); }); }
+  syncAnos();
+  anosBtns.forEach(function (b) { b.addEventListener("click", function () { ANOS = +b.dataset.anos; syncAnos(); store("painel-anos", ANOS); render(); }); });
+  document.querySelectorAll("#seg-lang button").forEach(function (b) { b.addEventListener("click", function () { setLang(b.dataset.lang); render(); }); });
   var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(render, 120); });
 
-  // ---------- dentro de um iframe: informa a página-mãe da altura necessária
+  // dentro de um iframe: informa a página-mãe da altura necessária
   if (window.parent !== window) {
     var lastH = 0;
     var postH = function () {
-      var h = Math.ceil(document.body.getBoundingClientRect().height);
-      if (Math.abs(h - lastH) > 2) { lastH = h; window.parent.postMessage({ painelAngolaAltura: h }, "*"); }
+      var hh = Math.ceil(document.body.getBoundingClientRect().height);
+      if (Math.abs(hh - lastH) > 2) { lastH = hh; window.parent.postMessage({ painelAngolaAltura: hh }, "*"); }
     };
     if (window.ResizeObserver) new ResizeObserver(postH).observe(document.body);
     window.addEventListener("load", postH); setInterval(postH, 1500);
   }
 
-  // ---------- dados em tempo real do BNA (substituem a base se forem mais recentes)
+  // ---------------------------------------------------------------- dados em tempo real do BNA
   function withTimeout(p, ms) { return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error("timeout")); }, ms); })]); }
   function bnaList(name, params) {
     return withTimeout(fetch(BNA + "/generic/sharepoint/v2/search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: name, parameters: params }) })
@@ -512,9 +694,7 @@ details[open] summary::after { content: " ▴"; }
         if (!h.length || h[h.length - 1][1] !== v) h.push([pt.Modified.slice(0, 10), v]);
       })
     ];
-    return Promise.allSettled(tasks).then(function (r) {
-      if (r.some(function (x) { return x.status === "fulfilled"; })) D._live = true;
-    });
+    return Promise.allSettled(tasks).then(function (r) { if (r.some(function (x) { return x.status === "fulfilled"; })) D._live = true; });
   }
 
   fetch(DATA_URL + "?v=" + new Date().toISOString().slice(0, 13), { cache: "no-cache" })
@@ -522,9 +702,7 @@ details[open] summary::after { content: " ▴"; }
     .then(function (j) { D = j; render(); return live(); })
     .catch(function () { D = D || {}; return live(); })
     .then(function () { render(); })
-    .catch(function (e) {
-      document.getElementById("stamp").textContent = "Não foi possível carregar os dados. Tente recarregar a página.";
-    });
+    .catch(function () { document.getElementById("stamp").textContent = L.fail; });
 })();
 </script>
 </body>
