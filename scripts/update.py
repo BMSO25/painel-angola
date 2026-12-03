@@ -14,6 +14,7 @@ from __future__ import annotations
 import html
 import io
 import json
+import os
 import re
 import sys
 import traceback
@@ -114,7 +115,7 @@ def pib(anterior: dict):
         raise ValueError("PIB: publicação não encontrada na página do INE")
     pub_url = INE + m.group(1)
     periodo = html.unescape(re.sub(r"\s+", " ", m.group(2))).replace("(FIR)", "").strip(" ,")
-    if anterior.get("publicacao") == pub_url and anterior.get("total"):
+    if anterior.get("publicacao") == pub_url and anterior.get("total") and not os.environ.get("FORCAR"):
         return anterior  # nada de novo
     pub = get(pub_url).text
     pdf = re.search(r'href="(/Arquivos/arquivosCarregados/[^"]+\.pdf)"', pub, re.I)
@@ -278,7 +279,7 @@ def comercio(anterior: dict):
         raise ValueError("comércio externo: publicação não encontrada")
     pub_url = INE + m.group(1)
     periodo = html.unescape(re.sub(r"\s+", " ", m.group(2))).strip(" ,")
-    if anterior.get("publicacao") == pub_url and anterior.get("exportacao"):
+    if anterior.get("publicacao") == pub_url and anterior.get("exportacao") and not os.environ.get("FORCAR"):
         return anterior
     pub = get(pub_url).text
     pdf = re.search(r'href="(/Arquivos/arquivosCarregados/[^"]+\.pdf)"', pub, re.I)

@@ -4,7 +4,12 @@ on:
   schedule:
     # todos os dias às 07:00 e 17:00 de Luanda (06:00 e 16:00 UTC)
     - cron: "0 6,16 * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      forcar:
+        description: "Voltar a ler os PDFs do INE mesmo sem publicação nova"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -23,6 +28,8 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python scripts/update.py
+        env:
+          FORCAR: ${{ inputs.forcar && '1' || '' }}
       - name: Gravar alterações
         run: |
           git config user.name "actualizacao-automatica"
