@@ -1,0 +1,11 @@
+<!-- Painel de indicadores de Angola: colar numa secção HTML do GoDaddy -->
+<iframe id="painel-angola" src="https://UTILIZADOR.github.io/painel-angola/?embed=1"
+        title="Indicadores macroeconómicos de Angola"
+        style="display:block;width:100%;height:1500px;border:0;overflow:hidden" scrolling="no"></iframe>
+<script>
+  window.addEventListener("message", function (e) {
+    if (!/\.github\.io$/.test(new URL(e.origin).hostname)) return;
+    var h = e.data && e.data.painelAngolaAltura;
+    if (h > 200) document.getElementById("painel-angola").style.height = h + "px";
+  });
+</script>
