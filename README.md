@@ -33,5 +33,5 @@ python3 -m http.server 8090   # abrir http://localhost:8090
 ## Colocar no site (GoDaddy Websites + Marketing)
 
 1. Editar o site → **Adicionar secção** → procurar **HTML**.
-2. Colar o conteúdo de `embed-godaddy.html` (trocar `UTILIZADOR` pelo nome da conta GitHub). O painel ajusta a altura sozinho.
+2. Colar o conteúdo de `embed-godaddy.html`. O painel ajusta a altura sozinho. Para abrir em inglês, acrescentar `&lang=en` ao endereço.
 3. **Publicar**.
